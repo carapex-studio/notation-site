@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(function(){var h=location.hostname,s=location.pathname.split('/');
+var root=/\.github\.io$/.test(h)&&s[1]?'/'+s[1]+'/':'/';document.write('<base href="'+root+'">');})();</script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blank page · Notation</title>
+<meta name="description" content="This page is blank.">
+<meta name="theme-color" content="#F6F8FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15181B" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Blank page · Notation">
+<meta property="og:description" content="This page is blank.">
+<meta property="og:image" content="assets/img/og.png">
+<link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/img/icon-512.png">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/home.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Notation home"><svg aria-hidden="true"><use href="assets/img/sprite.svg#mark"/></svg>Notation</a>
+    <button class="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
+    <ul class="menu" id="menu">
+      <li><a href="./">Home</a></li>
+      <li><a href="updates/">Updates</a></li>
+      <li><a href="support/">Support</a></li>
+      <li><a href="privacy/">Privacy</a></li>
+      <li><a class="get" href="download/">Join the beta</a></li>
+    </ul>
+  </div>
+</header>
+
+<main id="main" class="page">
+  <div class="halo" aria-hidden="true"></div>
+  
+  <div class="wrap" style="text-align:center">
+    <span class="kicker">404</span>
+    <h1 style="font:600 clamp(44px,7vw,92px)/1 var(--display);letter-spacing:-.03em;margin:14px 0 16px">This page is <em class="serif" style="font-weight:400">blank.</em></h1>
+    <p style="font-size:19px;color:var(--muted);max-width:44ch;margin:0 auto 34px">What you were looking for isn't here. But a blank page is where every good note starts. Write something, then head home.</p>
+    <div class="sheet">
+      <canvas id="first-line" aria-label="A blank page to write on"></canvas>
+      <span class="sheet-hint">Write anything here.</span>
+      <button class="sheet-clear" id="sheet-clear" type="button">Clear</button>
+    </div>
+    <a class="btn btn-solid" href="./">Back to Notation</a>
+  </div>
+  <script>
+  addEventListener('DOMContentLoaded', () => {
+    const c = document.getElementById('first-line'), sheet = c.parentElement;
+    const pad = NotationInk.pad(c, { touch: true, base: 3.8, onStart: () => sheet.classList.add('used'),
+      color: () => getComputedStyle(document.documentElement).getPropertyValue('--text') });
+    document.getElementById('sheet-clear').onclick = () => { pad.clear(); sheet.classList.remove('used'); };
+  });
+  </script>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <a class="brand" href="./"><svg aria-hidden="true"><use href="assets/img/sprite.svg#mark"/></svg>Notation</a>
+      <small>Notes, Docs &amp; PDF for Android tablets. © 2026 Carapex.</small>
+    </div>
+    <nav aria-label="Footer">
+      <a href="updates/">Updates</a><a href="download/">Join the beta</a><a href="support/">Support</a><a href="privacy/">Privacy policy</a><a href="licences/">Font licences</a>
+    </nav>
+  </div>
+</footer>
+<script src="js/site.js" defer></script>
+<script src="js/ink.js" defer></script>
+</body>
+</html>

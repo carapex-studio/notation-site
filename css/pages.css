@@ -1,0 +1,65 @@
+/* Inner pages: Updates, Download, Support, Privacy, Licences */
+
+/* Updates: a sticky version column beside its notes */
+.release{display:grid;grid-template-columns:260px 1fr;gap:56px;padding:48px 0;border-top:1px solid var(--faint)}
+.release:first-of-type{border-top:0;padding-top:8px}
+.release .meta{position:sticky;top:100px;align-self:start}
+.release .num{font:600 56px/.95 var(--display);letter-spacing:-.03em}
+.release .num em{font:italic 400 .6em/1 var(--serif);color:var(--acc);letter-spacing:0}
+.release .date{color:var(--muted);margin-top:10px;font-size:15px}
+.tag{display:inline-block;margin-top:14px;font:600 12px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--acc-deep);background:var(--acc-tint);padding:7px 10px;border-radius:999px}
+.release .body{max-width:860px}
+.release .body > p:first-child{font:400 21px/1.5 var(--serif);margin-bottom:28px}
+.group{display:grid;grid-template-columns:40px 1fr;gap:4px 14px;margin:0 0 26px}
+.group svg{width:26px;height:26px;color:var(--acc);margin-top:2px}
+.group h3{font:600 18px/1.4 var(--sans);margin-bottom:6px}
+.group ul{grid-column:2;list-style:none}
+.group li{position:relative;padding-left:16px;color:color-mix(in srgb,var(--text) 80%,var(--bg));margin-bottom:6px;line-height:1.55}
+.group li:before{content:"";position:absolute;left:0;top:.72em;width:6px;height:2px;border-radius:2px;background:var(--acc)}
+.known{margin-top:34px;padding:18px 0 0;border-top:1px dashed var(--faint);color:var(--muted)}
+.known b{color:var(--text)}
+
+/* Download */
+.get-hero{display:grid;grid-template-columns:1.1fr .9fr;gap:64px;align-items:center;max-width:1400px}
+.sec{max-width:860px}
+.store{display:inline-flex;align-items:center;gap:14px;padding:14px 22px 14px 18px;border-radius:14px;background:var(--text);color:var(--bg);text-decoration:none;transition:transform .25s var(--ease)}
+.store:hover{transform:translateY(-2px)}
+.store svg{width:30px;height:30px}
+.store small{display:block;font:600 11px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.store b{display:block;font:600 21px/1.15 var(--sans)}
+.store[aria-disabled=true]{opacity:.45;pointer-events:none}
+.note{font-size:15px;color:var(--muted);margin-top:12px}
+.steps{list-style:none;counter-reset:s;margin-top:8px}
+.steps li{counter-increment:s;position:relative;padding:0 0 30px 64px}
+.steps li:before{content:counter(s);position:absolute;left:0;top:-4px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:600 18px/1 var(--display);color:var(--acc-deep);background:var(--acc-tint)}
+.steps li:not(:last-child):after{content:"";position:absolute;left:20px;top:46px;bottom:6px;width:2px;background:var(--faint)}
+.steps h3{font:600 19px/1.35 var(--sans);margin-bottom:4px}
+.steps p{color:var(--muted)}
+.needs{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:24px}
+.needs b{display:block;font:600 26px/1.1 var(--display);letter-spacing:-.01em;margin-bottom:4px}
+.needs span{color:var(--muted);font-size:15px}
+.sec{margin-top:88px}
+.sec > h2{font:600 clamp(28px,3.4vw,38px)/1.1 var(--display);letter-spacing:-.015em;margin-bottom:28px}
+
+/* Support */
+.mail{display:flex;align-items:center;gap:18px;text-decoration:none;padding:6px 0}
+.mail svg{width:44px;height:44px;color:var(--acc);flex:none}
+.mail b{display:block;font:600 clamp(20px,2.6vw,28px)/1.2 var(--sans);word-break:break-word}
+.mail span{color:var(--muted)}
+.faq{margin-top:8px}
+.faq details{border-top:1px solid var(--faint)}
+.faq details:last-child{border-bottom:1px solid var(--faint)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:24px;padding:22px 0;font:600 18px/1.4 var(--sans)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:after{content:"";flex:none;width:12px;height:12px;margin-top:6px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .3s var(--ease)}
+.faq details[open] summary:after{transform:rotate(-135deg)}
+.faq .a{padding:0 40px 24px 0;color:color-mix(in srgb,var(--text) 80%,var(--bg))}
+.faq .a p+p{margin-top:10px}
+
+@media (max-width:860px){
+  .release{grid-template-columns:1fr;gap:18px}
+  .release .meta{position:static}
+  .get-hero{grid-template-columns:1fr;gap:36px}
+  .needs{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){.faq summary:after{transition:none}}

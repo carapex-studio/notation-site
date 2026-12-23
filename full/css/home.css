@@ -1,0 +1,208 @@
+/* Home: the scroll story. The page turns Frost → Night → Paper while the tablet stays pinned.
+   Layers, back to front: floor and veil 1, captions 2 (they pass behind the tablet), the line 3,
+   the tablet 4, the hero 5–6, pop-outs 6, the rail 7. */
+
+.story{position:relative;height:1075vh} /* JS sets the exact height */
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;perspective:2000px}
+.backdrop{position:absolute;inset:0;pointer-events:none}
+.backdrop .ruled{position:absolute;inset:0;background:repeating-linear-gradient(to bottom,transparent 0 47px,var(--faint) 47px 48px);-webkit-mask-image:linear-gradient(transparent 0,transparent 96px,#000 150px,#000 30%,transparent 90%);mask-image:linear-gradient(transparent 0,transparent 96px,#000 150px,#000 30%,transparent 90%);opacity:var(--ruled-o,1)}
+.backdrop .glow{position:absolute;width:1400px;height:1400px;top:-55%;left:-35%;opacity:.85;
+  background:radial-gradient(closest-side,var(--glow) 0%,color-mix(in srgb,var(--glow) 72%,transparent) 22%,color-mix(in srgb,var(--glow) 42%,transparent) 45%,color-mix(in srgb,var(--glow) 16%,transparent) 70%,transparent 100%)}
+.backdrop .glow.two{top:auto;left:auto;right:-45%;bottom:-65%;opacity:.55}
+/* fine grain over the glow so smooth gradients never show steps (banding), most visible on dark themes */
+.backdrop .grain{position:absolute;inset:0;opacity:.09;mix-blend-mode:overlay;background-size:180px 180px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* Intro (hero) */
+.intro{position:absolute;left:0;right:0;top:0;padding:clamp(96px,14vh,150px) 20px 0;text-align:center;z-index:5;will-change:transform,opacity}
+.intro h1{font:600 calc(clamp(42px,7vw,96px) * var(--k,1))/1 var(--sans);letter-spacing:-.035em;margin:20px auto 18px;max-width:14ch}
+.intro h1 em{font:italic 400 1em/1 var(--serif);letter-spacing:-.02em;color:var(--acc)}
+.intro p{font-size:calc(clamp(17px,1.6vw,20px) * var(--k,1));color:var(--muted);max-width:44ch;margin:0 auto}
+.intro .ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+.intro.away{pointer-events:none}
+
+/* Tablet: placed at the stage centre; JS moves it between poses (intro, front, left, right, small) */
+.dock{position:absolute;z-index:4;left:50%;top:50%;width:720px;margin-left:-360px;margin-top:-241px;transform-origin:50% 50%;transform-style:preserve-3d;will-change:transform}
+.tablet{position:relative;border-radius:34px;padding:15px;background:var(--bezel);box-shadow:0 0 0 1px rgba(255,255,255,.05),0 70px 120px -50px var(--glow),0 30px 60px -30px rgba(0,0,0,.45);transition:background-color .5s}
+.tablet{transform-style:preserve-3d}
+/* the tablet's body: two plates behind the face give it an edge when it turns */
+.tablet:before{content:"";position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--bezel) 70%,#000);transform:translateZ(-9px);box-shadow:0 0 0 1px rgba(255,255,255,.04)}
+.tablet .body2{position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--bezel) 82%,#000);transform:translateZ(-4.5px)}
+.floor{position:absolute;z-index:1;left:0;top:0;width:720px;height:90px;margin-left:-360px;margin-top:-45px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.42),rgba(0,0,0,.16) 55%,transparent);filter:blur(6px);pointer-events:none;will-change:transform,opacity}
+.tablet:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.16),transparent 28%,transparent 70%,rgba(255,255,255,.06));opacity:var(--sheen,0)}
+.tablet .cam{position:absolute;top:50%;left:5px;width:5px;height:5px;border-radius:50%;background:#2a2f35;transform:translateY(-50%)}
+.screen{position:relative;aspect-ratio:3392/2400;border-radius:20px;overflow:hidden;background:var(--paper);transform:translateZ(0)}
+.layer{position:absolute;inset:0;width:100%;height:100%}
+.screen svg{width:100%;height:100%}
+.hand{font-family:Caveat,cursive;fill:var(--ink)}
+.pdf-t{font-family:var(--serif);fill:var(--ink)}
+.ui-t{font-family:var(--sans);fill:var(--ink)}
+.sx{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0)}
+.pop{transform-box:fill-box;transform-origin:50% 100%}
+
+/* PDF page turn: the right page lifts and folds over to the left */
+.leaf{position:absolute;top:0;bottom:0;left:50%;width:50%;transform-origin:0 50%;transform-style:preserve-3d;will-change:transform;pointer-events:none}
+.leaf .face,.leaf .back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.leaf .face{background:var(--paper)}
+.leaf .back{background:var(--paper);transform:rotateY(180deg)}
+.leaf .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.3),transparent 45%);opacity:0}
+.toast{position:absolute;left:50%;bottom:6%;display:flex;align-items:center;gap:9px;padding:12px 18px;border-radius:999px;font:600 15px/1 var(--sans);color:var(--text);background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 12px 30px -12px rgba(0,0,0,.35);transform:translate(-50%,140%);opacity:0;white-space:nowrap}
+.toast svg{width:19px;height:19px;color:var(--acc)}
+
+/* Captions */
+.cap{position:absolute;z-index:2;opacity:0;will-change:transform,opacity;pointer-events:none}
+.cap h2{font:600 calc(clamp(30px,3.6vw,50px) * var(--k,1))/1.05 var(--display);letter-spacing:-.02em;margin:10px 0 14px}
+.cap p{font-size:calc(clamp(16px,1.3vw,18.5px) * var(--k,1));line-height:1.6;color:var(--muted)}
+.cap.front{left:0;right:0;top:calc(68px + 2.5vh);text-align:center;padding:0 var(--gutter)}
+.cap.front h2{font-size:calc(clamp(28px,3.4vw,46px) * var(--k,1));margin-bottom:6px}
+.cap.front p{max-width:52ch;margin:0 auto}
+.cap.side{top:50%;width:min(34vw,calc(420px * var(--k,1)));transform:translateY(-50%)}
+.cap.side.right{right:var(--gutter)}
+.cap.side.left{left:var(--gutter)}
+#private{top:auto;bottom:calc(82px + 2vh)}
+.pens{list-style:none;margin-top:22px;display:grid;gap:4px}
+.pens li{display:grid;grid-template-columns:calc(120px * var(--k,1)) 1fr;align-items:center;gap:14px;font:600 calc(15px * var(--k,1))/1 var(--sans);color:var(--text);padding:8px 0;opacity:0;transform:translateX(-40px)}
+.pens svg{width:calc(120px * var(--k,1));height:calc(24px * var(--k,1));color:var(--ink)}
+
+/* Pop-outs: positioned by JS next to the tablet, lifted towards the viewer */
+.pops{position:absolute;z-index:6;left:0;top:0;width:0;height:0;pointer-events:none}
+.pops > *{position:absolute;opacity:0;will-change:transform,opacity}
+.card{width:300px;padding:18px 20px;border-radius:18px;background:color-mix(in srgb,var(--surface) 86%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 30px 60px -24px rgba(0,0,0,.55),0 0 0 1px var(--faint);color:var(--text)}
+.card b{font-size:26px}
+.card i{color:var(--muted);font-size:15px;margin-left:6px}
+.card p{font-size:15.5px;line-height:1.5;color:var(--muted);margin-top:6px}
+.card .kicker{font-size:11.5px}
+.chip{display:inline-flex;align-items:center;gap:9px;white-space:nowrap;font:600 15px/1 var(--sans);padding:12px 16px;border-radius:999px;background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 18px 40px -18px rgba(0,0,0,.45),0 0 0 1px var(--faint)}
+.chip i{width:10px;height:10px;border-radius:50%}
+
+/* 3D tablet (js/tablet3d.js): a canvas takes the CSS tablet's place */
+.gl{position:absolute;left:0;top:0;z-index:4;pointer-events:none}
+.gl3d .dock{visibility:hidden}
+
+/* Chapter rail */
+.rail{position:absolute;z-index:7;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:999px;background:var(--faint);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);opacity:0;transition:opacity .4s}
+.rail.on{opacity:1}
+.rail a{font:600 13px/1 var(--sans);text-decoration:none;color:var(--muted);padding:8px 14px;border-radius:999px;transition:background-color .3s,color .3s}
+.rail a.on{background:var(--text);color:var(--bg)}
+
+@media (max-width:860px){
+  .cap.side,.cap.side.left,.cap.side.right{left:0;right:0;top:auto;bottom:74px;width:auto;transform:none;padding:0 var(--gutter)}
+  .cap.front{top:auto;bottom:74px}
+  #private{bottom:74px}
+  .cap h2,.cap.front h2{font-size:clamp(26px,7vw,38px);margin:6px 0 8px}
+  .cap p{font-size:15.5px}
+  .pens{grid-template-columns:1fr 1fr;margin-top:12px}
+  .pens li{grid-template-columns:56px 1fr;gap:8px;padding:4px 0;font-size:14px}
+  .pens svg{width:56px}
+  .pops{display:none}
+  .rail{bottom:16px}
+  .rail a{padding:8px 11px;font-size:12.5px}
+  .intro{padding-top:clamp(90px,12vh,120px)}
+  .intro h1{max-width:11ch}
+}
+
+/* Below the story: all in Paper */
+.section{padding:120px 0}
+.section-head{max-width:640px;margin-bottom:56px}
+.section-head h2{font:600 clamp(34px,4.6vw,56px)/1.05 var(--display);letter-spacing:-.02em;margin-top:12px}
+.section-head p{font-size:19px;color:var(--muted);margin-top:14px}
+
+
+.closing{text-align:center;padding:140px 0 120px;position:relative}
+.closing h2{font:600 clamp(40px,6.4vw,84px)/1 var(--display);letter-spacing:-.03em;max-width:15ch;margin:0 auto 22px}
+.closing h2 em{font-family:var(--serif);font-weight:400}
+.closing p{font-size:19px;color:var(--muted);max-width:44ch;margin:0 auto 32px}
+.closing .ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.scribble{display:block;width:min(520px,80%);height:auto;margin:-6px auto 26px;overflow:visible}
+
+@media (max-width:860px){
+      .section{padding:88px 0}
+}
+
+/* Reduced motion: no pinned movement; chapters switch with a fade */
+@media (prefers-reduced-motion:reduce){
+  .cap,.intro,.toast,.layer{transition:opacity .45s ease}
+}
+
+/* ---------- v2: the hero is paper ---------- */
+.hero-ink{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
+.stage{touch-action:pan-y}
+.writable,.writable-tab{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 25l2.2-7.4L19.6 3.2a2.4 2.4 0 0 1 3.4 0l1.8 1.8a2.4 2.4 0 0 1 0 3.4L10.4 22.8z' fill='%231B1F24' stroke='white' stroke-width='1.3'/%3E%3Cpath d='M3 25l2.2-7.4 5.2 5.2z' fill='%230088B0'/%3E%3C/svg%3E") 3 25,crosshair}
+.try{display:inline-flex;align-items:center;gap:8px;margin-top:22px !important;font:italic 400 15px/1 var(--serif) !important;color:var(--muted);opacity:.85}
+.try svg{width:16px;height:16px;color:var(--acc)}
+@media (hover:none),(max-width:860px){.try{display:none}}
+
+/* a hint that appears when the tablet is yours to write on */
+.hint{display:inline-flex;align-items:center;gap:8px;margin-top:6px;font:italic 400 calc(16px * var(--k,1))/1.3 var(--serif) !important;color:var(--acc) !important;opacity:0;transition:opacity .4s}
+.hint svg{width:16px;height:16px}
+.hint.on{opacity:1}
+@media (hover:none){.hint{display:none}}
+
+/* Calm: the website settles with the tablet */
+.veil{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse 70% 70% at 30% 50%,transparent 40%,color-mix(in srgb,var(--text) 10%,transparent) 100%)}
+.bar,.rail{transition:opacity .3s}
+html.calming .bar{opacity:calc(1 - var(--calm,0) * .85)}
+html.calming .rail{opacity:calc(1 - var(--calm,0) * .7)}
+html.calming .backdrop .ruled{opacity:calc(var(--ruled-o,1) * (1 - var(--calm,0)))}
+
+/* Yours: little "no" marks on the promise chips */
+.chip i.no{position:relative;background:transparent;border:2px solid var(--acc2)}
+.chip i.no:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--acc2);transform:translateX(-50%) rotate(45deg)}
+
+/* Six: choose a paper; the whole site follows */
+.papers{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
+.papers button{display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;font:600 calc(14px * var(--k,1))/1 var(--sans);color:var(--text);background:var(--faint);padding:10px 14px;border-radius:999px;transition:transform .2s var(--ease),background-color .3s}
+.papers button:hover{transform:translateY(-1px)}
+.papers button i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.papers button[data-paper=frost] i{background:linear-gradient(135deg,#F6F8FA 50%,#0088B0 50%)}
+.papers button[data-paper=sage] i{background:linear-gradient(135deg,#EEF2EA 50%,#2A7350 50%)}
+.papers button[data-paper=study] i{background:linear-gradient(135deg,#F5EEDF 50%,#9F4F18 50%)}
+.papers button[data-paper=indigo] i{background:linear-gradient(135deg,#F2F1FA 50%,#4F46C8 50%)}
+.papers button[data-paper=graphite] i{background:linear-gradient(135deg,#FAFAFA 50%,#1A1A1A 50%)}
+.papers button[aria-pressed=true]{background:var(--text);color:var(--bg)}
+.papers .night svg{width:14px;height:14px}
+
+/* ---------- v2: below the story ---------- */
+.maker{padding:140px 0 60px}
+.maker-in{max-width:880px}
+.maker blockquote{font-size:clamp(24px,2.6vw,36px);line-height:1.4;letter-spacing:-.01em;margin:18px 0 26px}
+.maker blockquote p+p{margin-top:18px;color:var(--muted)}
+.sig{display:flex;align-items:baseline;gap:14px;color:var(--muted);font-size:15px}
+.hand-sig{font:500 44px/1 Caveat,cursive;color:var(--text)}
+
+.closing h2{margin-bottom:34px;max-width:22ch}
+.sheet{--base:240px;position:relative;max-width:980px;height:289px;margin:0 auto;border-radius:var(--r-dialog);background:var(--paper);container-type:inline-size;
+  background-image:repeating-linear-gradient(to bottom,transparent 0 47px,color-mix(in srgb,var(--rule) 70%,transparent) 47px 48px);
+  box-shadow:0 30px 60px -36px rgba(0,0,0,.35),0 0 0 1px var(--faint);overflow:hidden;cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 25l2.2-7.4L19.6 3.2a2.4 2.4 0 0 1 3.4 0l1.8 1.8a2.4 2.4 0 0 1 0 3.4L10.4 22.8z' fill='%231B1F24' stroke='white' stroke-width='1.3'/%3E%3Cpath d='M3 25l2.2-7.4 5.2 5.2z' fill='%230088B0'/%3E%3C/svg%3E") 3 25,crosshair}
+/* fingers can still scroll past the paper; once they have written, the paper keeps them */
+.sheet canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.sheet.used canvas{touch-action:none}
+/* the signature sits on a ruled line: its baseline is 94.87% down its own box (js/signature.js) */
+.signed{position:absolute;width:74cqw;left:11cqw;aspect-ratio:3630/780;top:calc(var(--base) - 15.085cqw);pointer-events:none}
+/* one quiet line under the paper: an invitation once the name is signed, a nod once you have written */
+.sheet-note{position:relative;height:22px;margin:20px auto 34px;font:italic 400 16px/22px var(--serif);color:var(--muted)}
+.sheet-note span{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s;pointer-events:none}
+.sheet-note .ask svg{display:inline-block;width:15px;height:15px;color:var(--acc);margin-right:8px;vertical-align:-2px}
+.sheet.signed-now:not(.used)+.sheet-note .ask,.sheet.used+.sheet-note .yours{opacity:1;visibility:visible}
+.sheet.used+.sheet-note .yours{pointer-events:auto}
+.sheet-note button{border:0;background:none;padding:8px;margin:-8px 0;font:600 14px/22px var(--sans);color:var(--acc);cursor:pointer}
+@media (max-width:860px){.sheet{--base:144px;height:193px}.signed{width:80cqw;left:8cqw;top:calc(var(--base) - 16.31cqw)}}
+
+/* the unbroken line: one pen line from the hero to the last page (js/line.js) */
+.line{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.line-page{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
+.proverb-sec{padding:22vh 0 16vh;text-align:center}
+.proverb{font:500 clamp(36px,5.6vw,88px)/1.08 "Cormorant Garamond","Source Serif 4",Georgia,serif;letter-spacing:-.005em;max-width:16ch;margin:0 auto;text-wrap:balance}
+.proverb-sec figcaption{margin-top:clamp(56px,7vw,96px);font:500 clamp(18px,1.6vw,23px)/1 "Cormorant Garamond","Source Serif 4",Georgia,serif;color:var(--muted);letter-spacing:.02em}
+
+/* Touch screens (tablets, phones): keep the look, drop what costs every frame while scrolling.
+   Blurring what lies behind the bar, the rail and the cards re-blurs the moving 3D tablet on
+   every frame, and the grain's blend mode recomposites the whole window; slightly more solid
+   fills stand in for the blur, and the grain goes (banding is rarely visible at these densities). */
+@media (pointer: coarse) {
+  .bar:before, .rail, .card, .chip { -webkit-backdrop-filter: none; backdrop-filter: none }
+  .bar:before { background: linear-gradient(to bottom, var(--bg) 0%, color-mix(in srgb, var(--bg) 92%, transparent) 55%, transparent 100%) }
+  .card, .chip { background: color-mix(in srgb, var(--surface) 96%, transparent) }
+  .rail { background: color-mix(in srgb, var(--surface) 92%, transparent) }
+  .backdrop .grain { display: none }
+}
