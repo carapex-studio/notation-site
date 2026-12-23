@@ -41,8 +41,11 @@
   }
 
   /* ---------- the path ---------- */
+  // the window at its tallest (a phone with its address bar away); the canvases cover that
+  const tallest = () => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:100vh;visibility:hidden'; document.body.appendChild(d); const h = d.offsetHeight; d.remove(); return h; };
+  let built_for = '';
   function build() {
-    vw = document.documentElement.clientWidth; vh = innerHeight;
+    vw = document.documentElement.clientWidth; vh = Math.max(L.vh, tallest()); built_for = vw + 'x' + L.vh;
     const k = L.K * Math.min(1, Math.max(.7, vw / 1100));
     const gut = parseFloat(getComputedStyle(html).getPropertyValue('--gutter')) || parseFloat(getComputedStyle(document.querySelector('.cap.front')).paddingLeft) || 40;
     const P = [];
@@ -185,7 +188,7 @@
     // high-density touch screens (the line is soft ink, 1.5× is plenty)
     const coarse = matchMedia('(pointer: coarse)').matches;
     dpr = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2);
-    for (const c of [cvS, cvP]) { const w = Math.round(vw * dpr), h = Math.round(vh * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } }
+    for (const c of [cvS, cvP]) { const w = Math.round(vw * dpr), h = Math.round(vh * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } c.style.height = vh + 'px'; }
   }
 
   /* ---------- where the pen is ---------- */
@@ -212,11 +215,11 @@
     // nothing; getComputedStyle every frame forced a style recalculation of the whole page)
     const cv = k => html.style.getPropertyValue(k).trim() || getComputedStyle(html).getPropertyValue(k).trim();
     const { V, after } = sheetY(), n = Math.floor(shown), ink = cv('--ink') || '#1B1F24';
-    const stageBottom = vh - after; // the pinned stage scrolls away after the story
+    const stageBottom = L.vh - after; // the pinned stage scrolls away after the story
     for (const [c, off, clipTop] of [[cvS, V - after, -1e9], [cvP, V, stageBottom]]) {
       const x = c.getContext('2d');
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (c === cvP && stageBottom >= vh) { if (!pageClear) { x.clearRect(0, 0, vw, vh); pageClear = true; } continue; }
+      if (c === cvP && after <= 0) { if (!pageClear) { x.clearRect(0, 0, vw, vh); pageClear = true; } continue; }
       if (c === cvP) pageClear = false;
       x.clearRect(0, 0, vw, vh);
       x.save(); if (c === cvP) { x.beginPath(); x.rect(0, stageBottom, vw, vh - stageBottom); x.clip(); }
@@ -264,7 +267,7 @@
   // rebuild whenever the words it follows move: a resize, a font arriving, the hero hint
   // appearing or hiding (it is hidden on narrow windows and touch screens)
   let rb = 0; const rebuild = () => { if (!rb) rb = requestAnimationFrame(() => { rb = 0; build(); }); };
-  addEventListener('resize', rebuild);
+  addEventListener('resize', () => requestAnimationFrame(() => { if (document.documentElement.clientWidth + 'x' + L.vh !== built_for) rebuild(); }));
   if (window.ResizeObserver) { const ro = new ResizeObserver(rebuild); [stage, document.getElementById('line-start'), document.getElementById('signed'), document.body].forEach(e => e && ro.observe(e)); }
   if (document.fonts) document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', rebuild);
   // the last page (js/story.js): the visitor takes the paper, or gives it back and the line signs again

@@ -14,17 +14,18 @@ function start() {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  } catch (e) { return; }
-  if (!renderer.getContext()) return;
+  } catch (e) { return S.lite(); }
+  if (!renderer.getContext()) return S.lite();
 
-  const weak = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+  const weak = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2); // iPhones report 4 and are fast
   const maxDpr = weak ? 1.25 : 2;
   // Pixel budget: the 3D layer covers the whole window, so on a big high-density tablet a full
   // device-pixel canvas is millions of pixels shaded every frame. Touch screens get a smaller
   // budget (the tablet's edges stay sharp enough; scrolling stays smooth).
   const coarse = matchMedia('(pointer: coarse)').matches;
   const BUDGET = coarse ? 2.6e6 : 4.2e6;
-  const ratioFor = (w, h) => Math.max(1, Math.min(devicePixelRatio || 1, maxDpr, Math.sqrt(BUDGET / (w * h))));
+  let quality = 1; // lowered while scrolling if frames come slowly (see watch)
+  const ratioFor = (w, h) => Math.max(1, Math.min(devicePixelRatio || 1, maxDpr, Math.sqrt(BUDGET / (w * h)))) * quality;
   renderer.setPixelRatio(ratioFor(innerWidth, innerHeight));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -376,7 +377,7 @@ function start() {
     stroke('M470 380 C 560 360, 600 300, 640 250', ease(seg(p, 2.36, 2.46)), rgba(C.acc), 4);
     g.font = '500 46px Caveat'; g.fillStyle = rgba(C.acc, seg(p, 2.42, 2.5)); g.fillText('lecture 7!', 560, 228);
     // on wide screens the dictionary and translation cards float out beside the tablet instead
-    const d = narrow ? seg(p, 3.32, 3.42) : 0;
+    const d = 0;
     if (d) {
       g.save(); g.globalAlpha *= d; g.translate(0, (1 - d) * 16);
       g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 40; g.shadowOffsetY = 14;
@@ -624,8 +625,39 @@ function start() {
   // fetch every chapter's picture soon after the page settles, before the reader gets there
   const early = () => Object.values(window.NOTATION_SCREENS || {}).forEach(o => ['start', 'end'].forEach(k => o && typeof o[k] === 'string' && img(o[k])));
   setTimeout(() => window.requestIdleCallback ? requestIdleCallback(early, { timeout: 2000 }) : early(), 1200);
+  /* ---------- Keep it smooth ----------
+     Frame times are watched while the story moves. Slow frames lower the 3D picture's sharpness in
+     two steps; if it still can't keep up, the tablet is drawn without 3D and the story carries on. */
+  let lastAt = 0, times = [], before = 0, settled = false;
+  function watch() {
+    if (settled) return;
+    const now = performance.now(), d = now - lastAt; lastAt = now;
+    if (d > 250) { times = []; return; } // a pause, not a slow frame
+    times.push(d);
+    if (times.length < 24) return;
+    const avg = times.slice(4).sort((a, b) => a - b).slice(0, 16).reduce((a, b) => a + b, 0) / 16; // leaves out the odd hitch
+    times = [];
+    if (avg < 24) return;
+    if (quality > .55) {
+      // no quicker after a step down, and still watchable: the device itself holds the pace (low power mode)
+      if (before && avg > before * .93 && avg < 40) { quality = 1; settled = true; size = ''; return; }
+      before = avg; quality = quality > .8 ? .75 : .55; size = ''; return;
+    }
+    settled = true;
+    if (avg > 40) lite();
+  }
+  function lite() {
+    try { sessionStorage.setItem('notation-lite', '1'); } catch (e) {}
+    window.Tablet3D = null; canvas.remove(); renderer.dispose();
+    document.documentElement.classList.remove('gl3d'); document.documentElement.classList.add('lite');
+    S.lite(); requestAnimationFrame(() => S.refresh());
+  }
+  // the graphics card can take the picture away (a sleeping laptop, a busy phone): carry on without it
+  canvas.addEventListener('webglcontextlost', () => { settled = true; if (window.Tablet3D) lite(); });
   window.Tablet3D = {
+    drawn: { screen: scr, back: backC }, // tools/book_pages.mjs saves these for the version without 3D
     update(st) {
+      watch(); if (!window.Tablet3D) return;
       const { p, q, colors: C, vw, vh, shots } = st; G = st.gates;
       if (!C.paper) return;
       lastC = C; lastP = p;

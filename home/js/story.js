@@ -6,7 +6,12 @@
   const NS = 'http://www.w3.org/2000/svg';
   const story = $('story'), dock = $('dock'), intro = $('intro'), rail = $('rail');
   if (!story) return;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  // Reduce motion, unless the visitor asked for the animations with the hero's button
+  const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduce = { asked: false, get matches() { return lessMotion.matches && !this.asked; }, addEventListener: (t, f) => lessMotion.addEventListener && lessMotion.addEventListener(t, f) };
+  try { reduce.asked = sessionStorage.getItem('notation-play') === '1'; } catch (e) {}
+  { const b = $('play-motion');
+    if (b && reduce.matches) { b.hidden = false; b.addEventListener('click', () => { try { sessionStorage.setItem('notation-play', '1'); } catch (e) {} location.reload(); }); } }
   const SHOTS = window.NOTATION_SCREENS || {};
 
   const el = (tag, attrs, parent, text) => {
@@ -164,7 +169,8 @@
     'The arrow that leaves for the river can be made',
     'thin, but it can never be rubbed out.',
   ];
-  const spreads = [];
+  const spreads = [], html0 = document.documentElement;
+  let liteBook = null;
   {
     const wrap = host => { const g = el('g', {}); while (host.firstChild) g.appendChild(host.firstChild); host.appendChild(g); return g; };
     const pdfSvg = pdf0 => pdf0.parentNode;
@@ -185,6 +191,14 @@
     el('text', { class: 'pdf-t', x: 110, y: 930, 'font-size': 20, opacity: .5 }, twoU, '43');
     el('text', { class: 'pdf-t', x: 1480, y: 930, 'font-size': 20, opacity: .5 }, twoU, '46');
     spreads.push([oneU, twoU]);
+    // without 3D, the two pages made your own are pictures of the ones js/tablet3d.js draws
+    if (html0.classList.contains('lite') || reduce.matches) bookPages();
+    function bookPages() {
+      if (bookPages.done) return; bookPages.done = true;
+      el('image', { href: 'home/assets/screens/book-left.webp', x: 46.3, y: 0, width: 707.4, height: 1000, preserveAspectRatio: 'none' }, twoB);
+      el('image', { href: 'home/assets/screens/book-right.webp', x: 800, y: 0, width: 707.4, height: 1000, preserveAspectRatio: 'none' }, twoU);
+    }
+    liteBook = bookPages;
   }
 
   // Library: tree and covers
@@ -266,7 +280,6 @@
     });
   }
   const RANGE = KNOTS[KNOTS.length - 1][0];
-  story.style.height = (RANGE + 1) * 100 + 'vh';
   const uToP = u => {
     if (u <= 0) return -1;
     for (let i = 1; i < KNOTS.length; i++) {
@@ -288,7 +301,9 @@
   const BASE_W = 720, RATIO = (690 / (3392 / 2400) + 47.5) / 720; // tablet width in CSS px, height/width with bezel (the real tablet's shape)
   let vh = innerHeight, vw = innerWidth, storyTop = 0, poses = {}, keys = [], narrow = false, K = 1;
   function layout() {
-    vh = innerHeight; vw = document.documentElement.clientWidth; narrow = vw <= 860;
+    // the pinned stage's own height (100svh): it stays put when a phone's address bar slides away
+    vh = story.querySelector('.stage').clientHeight || innerHeight; vw = document.documentElement.clientWidth; narrow = vw <= 860;
+    story.style.height = Math.round((RANGE + 1) * vh) + 'px';
     storyTop = story.getBoundingClientRect().top + scrollY;
     const P = (w, x, y, rx = 0, ry = 0, rz = 0) => ({ s: w / BASE_W, x, y, rx, ry, rz });
     // large screens: scale the whole story up from a 1440 px design, at most 1.6×
@@ -346,6 +361,11 @@
   function placePops() {
     const r = poses.right, l = poses.left;
     if (!r) return;
+    if (narrow) { // phones: they float over the foot of the tablet, above the words
+      const words = document.querySelectorAll('.cap'); // on a short phone they move up to stay clear of the words
+      const at = (q, cap, tall) => `translate(${vw / 2}px,${Math.min(vh / 2 + q.y + BASE_W * RATIO * q.s / 2, vh - 74 - words[cap].offsetHeight - 14 - tall)}px)`;
+      popsRead.style.transform = at(r, 3, 14 + popsRead.children[1].offsetHeight); popsKeep.style.transform = at(l, 5, 32 + popsKeep.children[0].offsetHeight); return;
+    }
     popsRead.style.transform = `translate(${vw / 2 + r.x - BASE_W * r.s * .5}px,${vh / 2 + r.y}px) scale(${K})`;
     popsKeep.style.transform = `translate(${vw / 2 + l.x + BASE_W * l.s * .5}px,${vh / 2 + l.y}px) scale(${K})`;
   }
@@ -496,7 +516,7 @@
       $('p-hl').style.transform = `scaleX(${ease(seg(p, 2.25, 2.38))})`;
       dash('p-ar', ease(seg(p, 2.36, 2.46)));
       $('p-note').style.opacity = seg(p, 2.42, 2.5);
-      const d = narrow ? seg(p, 3.32, 3.42) : 0; // wide screens show the floating cards instead
+      const d = 0; // the floating cards show it
       const dict = $('p-dict');
       dict.style.opacity = d;
       dict.style.transform = `translateY(${(1 - d) * 16}px) scale(${.96 + .04 * d})`;
@@ -513,7 +533,8 @@
       const k = seg(p, 3.4 + i * .1, 3.6 + i * .1) * (1 - seg(p, 3.85, 3.98));
       const kk = overshoot(clamp(k));
       c.style.opacity = k;
-      c.style.transform = `translate(${-60 + i * 50 + (1 - kk) * 200}px,${(i ? 30 : -170) + (1 - kk) * 20}px) scale(${.85 + .15 * kk})`;
+      c.style.transform = narrow ? `translate(${(i ? -vw * .47 + 74 : -vw * .47) + 8}px,${(i ? 14 : -92) - (1 - kk) * 40}px) scale(${.85 + .15 * kk})`
+        : `translate(${-60 + i * 50 + (1 - kk) * 200}px,${(i ? 30 : -170) + (1 - kk) * 20}px) scale(${.85 + .15 * kk})`;
     });
 
     // Organise (tablet left): covers arrive, then tags and folders float out
@@ -534,7 +555,8 @@
       const k = seg(p, 5.5 + i * .06, 5.68 + i * .06) * (1 - seg(p, 5.95, 6.1));
       const kk = overshoot(clamp(k));
       c.style.opacity = k;
-      c.style.transform = `translate(${-150 - kk * 60 + (i % 2) * 36}px,${-64 + i * 72}px) scale(${.8 + .2 * kk})`;
+      c.style.transform = narrow ? `translate(${i % 2 ? 6 : -c.offsetWidth - 6}px,${-14 + (i >> 1) * 46 - (1 - kk) * 30}px) scale(${.8 + .2 * kk})`
+        : `translate(${-150 - kk * 60 + (i % 2) * 36}px,${-64 + i * 72}px) scale(${.8 + .2 * kk})`;
     });
 
     // Private
@@ -552,36 +574,47 @@
   // Smoothing: the drawn state glides after the scroll position (time constant TAU),
   // so a fast flick or a notchy wheel still plays as one even move.
   const TAU = 150;
-  let cur = null, raf = 0, lastT = 0;
+  const MOVE_MS = 1500; // the least time a chapter's move takes on screen
+  const pAt = m => { m = clamp(m, 0, MOVES.length - 1); const k = Math.min(MOVES.length - 2, Math.floor(m)); return MOVES[k] + (MOVES[k + 1] - MOVES[k]) * (m - k); };
+  let cur = null, raf = 0, lastT = 0, vel = 0;
   function tick(t) {
     const dt = lastT ? Math.min(64, t - lastT) : 16; lastT = t;
     const tgt = targetP();
     if (cur === null || reduce.matches) cur = tgt;
-    else { cur += (tgt - cur) * (1 - Math.exp(-dt / TAU)); if (Math.abs(tgt - cur) < 4e-4) cur = tgt; }
+    else {
+      // counted in moves, so every chapter has the same top speed: a mouse wheel, Page Down or a
+      // flick can jump a whole chapter at once, and the chapter still plays instead of being skipped.
+      // Far behind (a click on the rail, the End key), it plays faster to catch up.
+      const m = movesAt(cur), gap = movesAt(tgt) - m, top = Math.max(1, Math.abs(gap) / 1.5) / MOVE_MS;
+      const want = Math.sign(gap) * Math.min(top, Math.abs(gap) / TAU);
+      vel += (want - vel) * (1 - Math.exp(-dt / 90));
+      const step = vel * dt;
+      if (Math.abs(gap) < 4e-4 || (step * gap > 0 && Math.abs(step) >= Math.abs(gap))) { cur = tgt; vel = 0; }
+      else cur = pAt(m + step);
+    }
     frame(false, cur);
-    if (cur !== tgt || gatesMoving) raf = requestAnimationFrame(tick); else { raf = 0; lastT = 0; gateT = 0; }
+    if (cur !== tgt || gatesMoving) raf = requestAnimationFrame(tick); else { raf = 0; lastT = 0; gateT = 0; vel = 0; }
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
 
-  // Soft landing: when scrolling stops between two states, ease onto the nearest finished one.
-  let idle = 0, touching = false, landing = false;
+  // Soft landing: when scrolling stops between two finished states, the story carries on to the one
+  // ahead, in the direction the visitor was going. It never pulls back: a few clicks of a mouse
+  // wheel cover only part of a chapter, and used to be undone each time the hand paused.
+  let idle = 0, touching = false, landing = false, lastY = scrollY, dir = 1;
+  const STOPS = [[0, 0], [INTRO, INTRO], ...HOLDS.map(h => [pToU(h), pToU(h) + HOLD])];
   function land() {
     if (touching || reduce.matches) return;
     const u = (scrollY - storyTop) / vh;
-    if (u <= 0.02 || u >= RANGE - HOLD / 2 || inHold(u)) { landing = false; return; }
+    if (u <= 0.02 || u >= RANGE - HOLD / 2 || inHold(u) || Math.abs(u - INTRO) < .02) { landing = false; return; }
     if (landing) return;
-    if (u > INTRO && targetP() <= .9) { if (targetP() < .5) return; } // mid-writing: the page simply waits, half written
-    // a stop always eases on to the nearest finished state (at most about one screen away): the top,
-    // the tablet upright and ready to write (p = 0), or a chapter at rest
-    let to = null, best = 1e9;
-    for (const [a, b] of [[0, 0], [INTRO, INTRO], ...HOLDS.map(h => [pToU(h), pToU(h) + HOLD])]) { const d = u < a ? a - u : u - b;
-      if (d < best) { best = d; to = a === b ? a : u < a ? a + .05 : b - .05; } }
-    if (best < .02) return;
-    if (to === null) return;
+    const next = dir > 0 ? STOPS.find(([a]) => a > u) : STOPS.slice().reverse().find(([, b]) => b < u);
+    if (!next) return;
+    const [a, b] = next, to = a === b ? a : dir > 0 ? a + .05 : b - .05;
     landing = true;
     scrollTo({ top: storyTop + to * vh, behavior: 'smooth' });
   }
   const onScroll = () => {
+    if (Math.abs(scrollY - lastY) >= 1) { dir = scrollY > lastY ? 1 : -1; lastY = scrollY; }
     kick();
     clearTimeout(idle);
     idle = setTimeout(() => { landing = false; land(); }, 220);
@@ -589,10 +622,15 @@
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('touchstart', () => { touching = true; }, { passive: true });
   addEventListener('touchend', () => { touching = false; clearTimeout(idle); idle = setTimeout(land, 260); }, { passive: true });
-  addEventListener('resize', () => requestAnimationFrame(layout));
+  // a phone's address bar sliding away is not a new size: laying out again there would jump the story
+  let sized = '';
+  addEventListener('resize', () => requestAnimationFrame(() => {
+    const now = document.documentElement.clientWidth + 'x' + story.querySelector('.stage').clientHeight;
+    if (now !== sized) { sized = now; layout(); }
+  }));
   reduce.addEventListener && reduce.addEventListener('change', () => frame(true));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
-  window.NotationStory = { line: { SLIDE, HOLDS, END, movesAt, capBase, get vh() { return vh; }, get K() { return K; }, get end() { return storyTop + RANGE * vh; } }, get p() { return lastP; }, rest: i => scrollTo(0, storyTop + (pToU(HOLDS[i]) + HOLD / 2) * vh), WRITE, calmAt: p => ease(seg(p, 1.02, 1.45)) * (1 - ease(seg(p, 1.85, 2.1))), refresh: () => { frame(true, cur); if (gatesMoving) kick(); }, get gates() { return gates; }, jump: () => { cur = targetP(); frame(true, cur); }, reduce, texts: { noteLines, leftText, rightText, nextText, underText, treeItems, kinds, ownText, plateText } };
+  window.NotationStory = { lite: () => liteBook && liteBook(), line: { SLIDE, HOLDS, END, movesAt, capBase, get vh() { return vh; }, get K() { return K; }, get end() { return storyTop + RANGE * vh; } }, get p() { return lastP; }, rest: i => scrollTo(0, storyTop + (pToU(HOLDS[i]) + HOLD / 2) * vh), WRITE, calmAt: p => ease(seg(p, 1.02, 1.45)) * (1 - ease(seg(p, 1.85, 2.1))), refresh: () => { frame(true, cur); if (gatesMoving) kick(); }, get gates() { return gates; }, jump: () => { cur = targetP(); frame(true, cur); }, reduce, texts: { noteLines, leftText, rightText, nextText, underText, treeItems, kinds, ownText, plateText } };
   // the hero is paper: press and write (mouse or pen); the ink dries away
   const heroInk = $('hero-ink'), stage = story.querySelector('.stage');
   if (heroInk && window.NotationInk) {

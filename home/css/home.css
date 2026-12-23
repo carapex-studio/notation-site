@@ -94,7 +94,10 @@
   .pens{grid-template-columns:1fr 1fr;margin-top:12px}
   .pens li{grid-template-columns:56px 1fr;gap:8px;padding:4px 0;font-size:14px}
   .pens svg{width:56px}
-  .pops{display:none}
+  .card{width:min(280px,72vw);padding:12px 15px;border-radius:15px}
+  .card b{font-size:20px}
+  .card p{font-size:13.5px;line-height:1.4;margin-top:3px}
+  .chip{font-size:13.5px;padding:10px 13px}
   .rail{bottom:16px}
   .rail a{padding:8px 11px;font-size:12.5px}
   .intro{padding-top:clamp(90px,12vh,120px)}
@@ -206,3 +209,14 @@ html.calming .backdrop .ruled{opacity:calc(var(--ruled-o,1) * (1 - var(--calm,0)
   .rail { background: color-mix(in srgb, var(--surface) 92%, transparent) }
   .backdrop .grain { display: none }
 }
+
+/* shown only when the device asks for less motion: the visitor can still choose to see the story move */
+.play-motion{display:block;margin:20px auto 0;border:0;border-radius:999px;padding:11px 18px;background:var(--acc-tint);color:var(--acc-deep);font:600 14px/1.2 var(--sans);cursor:pointer}
+.play-motion[hidden]{display:none}
+
+/* lite: the same story without 3D, and without what a weak graphics chip redraws every frame */
+.lite .bar:before,.lite .rail,.lite .card,.lite .chip{-webkit-backdrop-filter:none;backdrop-filter:none}
+.lite .card,.lite .chip{background:color-mix(in srgb,var(--surface) 96%,transparent)}
+.lite .rail{background:color-mix(in srgb,var(--surface) 92%,transparent)}
+.lite .backdrop .grain{display:none}
+.lite .floor{filter:none}

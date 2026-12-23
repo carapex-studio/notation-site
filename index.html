@@ -3,8 +3,12 @@
 <head>
 <meta charset="utf-8">
 <script>
-/* Everyone gets this page. ?light opens the lighter one. */
-(function(){var q=new URLSearchParams(location.search);if(q.has('light')||q.get('rich')==='0')location.replace('light/');})();
+/* One page for every device. "lite" keeps the whole story and draws the tablet without 3D: for devices
+   that ask to save data or have very little memory, ones where 3D proved slow (js/tablet3d.js),
+   and ?light. ?rich=1 always tries 3D. */
+(function(){var q=new URLSearchParams(location.search),n=navigator,c=n.connection||{},slow;
+try{slow=sessionStorage.getItem('notation-lite')==='1'}catch(e){}
+if(q.get('rich')!=='1'&&(q.has('light')||q.get('rich')==='0'||slow||c.saveData||(n.deviceMemory&&n.deviceMemory<=2)))document.documentElement.classList.add('lite');})();
 </script>
 <link rel="canonical" href="https://notation.page/">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -20,8 +24,8 @@
 <link rel="apple-touch-icon" href="assets/img/icon-512.png">
 <link rel="preload" href="assets/fonts/SourceSans3-SemiBold.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="assets/fonts/Caveat.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="home/css/site.css">
-<link rel="stylesheet" href="home/css/home.css">
+<link rel="stylesheet" href="home/css/site.css?v=5864cf7">
+<link rel="stylesheet" href="home/css/home.css?v=5864cf7">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -59,6 +63,7 @@
         <a class="btn btn-solid" href="download/">Join the beta</a>
         <a class="btn btn-soft" href="#write">Read the beliefs</a>
       </div>
+      <button class="play-motion" id="play-motion" type="button" hidden>Animations are off on this device. Play them here</button>
       <p class="try" aria-hidden="true" id="line-start"><svg><use href="assets/img/sprite.svg#i-pen"/></svg>Go on, press and write anywhere</p>
     </div>
 
@@ -259,13 +264,13 @@
   </div>
 </footer>
 
-<script src="home/js/site.js" defer></script>
-<script src="home/js/ink.js" defer></script>
-<script src="home/js/screens.js" defer></script>
-<script src="home/js/story.js" defer></script>
-<script src="home/js/signature.js" defer></script>
-<script src="home/js/line.js" defer></script>
+<script src="home/js/site.js?v=5864cf7" defer></script>
+<script src="home/js/ink.js?v=5864cf7" defer></script>
+<script src="home/js/screens.js?v=5864cf7" defer></script>
+<script src="home/js/story.js?v=5864cf7" defer></script>
+<script src="home/js/signature.js?v=5864cf7" defer></script>
+<script src="home/js/line.js?v=5864cf7" defer></script>
 <script type="importmap">{"imports":{"three":"./home/vendor/three/three.module.min.js"}}</script>
-<script type="module" src="home/js/tablet3d.js"></script>
+<script type="module">if (!document.documentElement.classList.contains('lite')) import('./home/js/tablet3d.js?v=5864cf7').catch(() => {});</script>
 </body>
 </html>
