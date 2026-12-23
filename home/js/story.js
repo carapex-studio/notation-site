@@ -289,9 +289,6 @@
     return END;
   };
   const pToU = p => { for (const [u, q] of KNOTS) if (q >= p) return u; return RANGE; };
-  // where scrolling comes to rest: the middle of each hold, the top and the end
-  const LANDINGS = [0, ...HOLDS.map(h => pToU(h) + HOLD / 2)];
-  const inHold = u => HOLDS.some(h => { const a = pToU(h); return u >= a - .02 && u <= a + HOLD + .02; });
   // The page under the story scrolls a little with every move, like paper under a resting tablet:
   // the hero, the captions and the unbroken line (js/line.js) ride on it. movesAt(p) counts moves:
   // 0 at the top, 1 when the intro is done, c + 2 when chapter c rests.
@@ -574,7 +571,7 @@
   // Smoothing: the drawn state glides after the scroll position (time constant TAU),
   // so a fast flick or a notchy wheel still plays as one even move.
   const TAU = 150;
-  const MOVE_MS = 1500; // the least time a chapter's move takes on screen
+  const MOVE_MS = 1100; // the least time a chapter's move takes on screen
   const pAt = m => { m = clamp(m, 0, MOVES.length - 1); const k = Math.min(MOVES.length - 2, Math.floor(m)); return MOVES[k] + (MOVES[k + 1] - MOVES[k]) * (m - k); };
   let cur = null, raf = 0, lastT = 0, vel = 0;
   function tick(t) {
@@ -597,31 +594,8 @@
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
 
-  // Soft landing: when scrolling stops between two finished states, the story carries on to the one
-  // ahead, in the direction the visitor was going. It never pulls back: a few clicks of a mouse
-  // wheel cover only part of a chapter, and used to be undone each time the hand paused.
-  let idle = 0, touching = false, landing = false, lastY = scrollY, dir = 1;
-  const STOPS = [[0, 0], [INTRO, INTRO], ...HOLDS.map(h => [pToU(h), pToU(h) + HOLD])];
-  function land() {
-    if (touching || reduce.matches) return;
-    const u = (scrollY - storyTop) / vh;
-    if (u <= 0.02 || u >= RANGE - HOLD / 2 || inHold(u) || Math.abs(u - INTRO) < .02) { landing = false; return; }
-    if (landing) return;
-    const next = dir > 0 ? STOPS.find(([a]) => a > u) : STOPS.slice().reverse().find(([, b]) => b < u);
-    if (!next) return;
-    const [a, b] = next, to = a === b ? a : dir > 0 ? a + .05 : b - .05;
-    landing = true;
-    scrollTo({ top: storyTop + to * vh, behavior: 'smooth' });
-  }
-  const onScroll = () => {
-    if (Math.abs(scrollY - lastY) >= 1) { dir = scrollY > lastY ? 1 : -1; lastY = scrollY; }
-    kick();
-    clearTimeout(idle);
-    idle = setTimeout(() => { landing = false; land(); }, 220);
-  };
-  addEventListener('scroll', onScroll, { passive: true });
-  addEventListener('touchstart', () => { touching = true; }, { passive: true });
-  addEventListener('touchend', () => { touching = false; clearTimeout(idle); idle = setTimeout(land, 260); }, { passive: true });
+  // Scrolling is free: the page stays exactly where the visitor leaves it, and nothing moves it for them.
+  addEventListener('scroll', kick, { passive: true });
   // a phone's address bar sliding away is not a new size: laying out again there would jump the story
   let sized = '';
   addEventListener('resize', () => requestAnimationFrame(() => {
