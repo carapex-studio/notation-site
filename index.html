@@ -1,174 +1,271 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-fixed-theme>
 <head>
 <meta charset="utf-8">
 <script>
-/* Capable devices get the full site (the 3D tablet); weak ones, Data saver and Reduce motion stay on this light page.
-   ?rich=0 keeps the light page, ?rich=1 always opens the full one. */
-(function(){var q=new URLSearchParams(location.search).get('rich'),n=navigator,c=n.connection||{};
-var weak=matchMedia('(prefers-reduced-motion: reduce)').matches||c.saveData||(n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=4);
-if(q==='1'||(q!=='0'&&!weak))location.replace('full/'+(q?'?rich='+q:'')+location.hash);})();
+/* Everyone gets this page. ?light opens the lighter one. */
+(function(){var q=new URLSearchParams(location.search);if(q.has('light')||q.get('rich')==='0')location.replace('light/');})();
 </script>
+<link rel="canonical" href="https://notation.page/">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Notation · Notes, Docs &amp; PDF for Android tablets</title>
-<meta name="description" content="Your notes, your PDFs and your documents, in one notebook on your Android tablet. Write on any page, read with a dictionary at hand, and keep it all on your own device. No account, no ads. Your notes stay on your device unless you back them up or share them.">
+<meta name="description" content="Notation is a notebook for writing by hand on an Android tablet: fast, natural ink, PDFs you can write on, and a library that stays on your tablet. No account, no ads.">
+<meta name="theme-color" content="#F6F8FA">
 <meta property="og:title" content="Notation · Notes, Docs & PDF">
-<meta property="og:description" content="Handwriting, PDFs and documents in one notebook on your Android tablet. Closed beta on Google Play, free during the beta.">
+<meta property="og:description" content="Handwritten notes and PDF markup for stylus tablets, with fast, natural ink.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="assets/img/og.png">
+<meta property="og:url" content="https://notation.page/">
+<meta property="og:image" content="https://notation.page/assets/img/og.png">
 <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/img/icon-512.png">
-<link rel="stylesheet" href="css/light.css">
+<link rel="preload" href="assets/fonts/SourceSans3-SemiBold.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="assets/fonts/Caveat.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="home/css/site.css">
+<link rel="stylesheet" href="home/css/home.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
-<header><div class="in">
-  <a class="logo" href="#top" aria-label="Notation home"><svg viewBox="20 20 1493.1 829.8" aria-hidden="true"><path d="M20,702.1 C23,705.3 24,709.3 29.1,710.3 C37.8,712 60.4,689.6 67.3,683.5 C106.9,648.2 145.7,612 184.9,576.2 C296.4,474.5 409.1,373.4 529.9,282.8 C566.6,255.2 604.1,228.7 642.9,204.2 C664.1,190.9 686.5,176.4 710.4,168.4 C710.4,168.5 712.1,171.1 712.1,171.1 C711.8,174.7 697.2,205 694.6,210.7 C680.4,242.4 665.6,273.8 650.7,305.1 C596,420.1 537.1,533.5 487.6,651 C467.6,698.6 444.2,756.2 465.1,807.4 C471.1,821.9 481,834.4 495,841.9 C552.2,872.4 614.3,807 651.6,771 C722.1,703.1 788.7,631.1 860.9,564.9 C897.2,531.6 944.9,487.8 990.6,469.4 C991,470.4 992.4,470.9 992.7,472 C993.9,476.6 981.9,528.6 980.2,538.3 C972.5,583.8 968.6,632.5 980.5,677.6 C1012,796.4 1134.8,814.2 1230.7,759.5 C1246.6,750.4 1278.5,730.1 1288,715 C1289.1,713.4 1289.3,711.4 1290.2,709.8 C1287.6,706.8 1287.5,702.8 1282.2,703 C1278.6,703.1 1259.2,714 1254.1,716.3 C1246.7,719.5 1239.1,722.5 1231.4,725 C1194.2,736.7 1147.6,738 1119.6,706.5 C1096.2,680.1 1095.3,640.8 1099.2,607.6 C1106.6,544.8 1141.6,468.7 1115.5,407.3 C1087.1,340.3 1017.2,348.2 962.4,375.4 C902.2,405.4 849,456.4 799.7,501.5 C774.2,524.8 748.2,547.6 722.8,571.2 C705.1,587.6 688.1,604.7 670.6,621.4 C670.5,620.8 668.9,621 669,620.4 C669.2,617.6 682.1,591.8 684.4,587 C697.1,560.2 709.8,533.5 722.6,506.7 C748.9,451.5 775.4,396.3 801.5,340.9 C822.3,296.7 843.3,252.4 861.2,206.9 C878.8,162.1 895.7,103.8 869.7,58.8 C849.4,23.6 811.9,15.3 774.2,22.4 C717,33.1 652.9,79 606.9,113.9 C558.8,150.3 510.8,187.1 464.7,226.1 C415.8,267.3 368.9,310.8 322.9,355.2 C267.8,408.4 214.3,463.1 163.3,520.2 C129.8,557.8 97.3,596.2 65.7,635.3 C52.4,651.7 40.1,668.5 28.2,685.9 C26,689.2 22.5,692.8 21,696.5 C20.2,698.2 20.6,700.3 20,702.1 Z" fill="currentColor"/><circle cx="1430.1" cy="697.9" r="83" fill="#1764E8"/></svg>Notation</a>
-  <nav><a href="#ch1">A notebook</a><a href="#ch2">A PDF</a><a href="#why">Why Notation</a></nav>
-  <span class="sp"></span>
-  <a class="gp" href="download/">Join the beta</a>
-</div></header>
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Notation home"><svg aria-hidden="true"><use href="assets/img/sprite.svg#mark"/></svg>Notation</a>
+    <button class="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
+    <ul class="menu" id="menu">
+      <li><a href="./" aria-current="page">Home</a></li>
+      <li><a href="updates/">Updates</a></li>
+      <li><a href="support/">Support</a></li>
+      <li><a href="privacy/">Privacy</a></li>
+      <li><a class="get" href="download/">Join the beta</a></li>
+    </ul>
+  </div>
+</header>
 
-<section class="hero" id="top">
-  <h1>One study session.<br>One app, start to <span class="mk">finish<svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M2 7 C25 3, 50 2.5, 98 4.5 M8 9 C40 6.5, 70 6, 94 7" pathLength="400"/></svg></span>.</h1>
-  <p>Follow one afternoon in Notation: a new notebook, a note with a graph, a slip fixed, working on the side, then a maths worksheet with a word looked up and a question solved.</p>
-  <div class="cta"><a class="gp big" href="download/">Join the beta</a><span>Free during the beta</span></div>
-  <div class="scrollhint">Scroll, and it plays<i></i></div>
+<main id="main">
+<section class="story" id="story" aria-label="What Notation believes">
+  <div class="stage">
+    <div class="backdrop" aria-hidden="true"><div class="ruled"></div><div class="glow"></div><div class="glow two"></div><div class="grain"></div></div>
+
+    <!-- the hero is paper: press and write anywhere (mouse or pen); the ink dries away -->
+    <canvas class="hero-ink" id="hero-ink" aria-hidden="true"></canvas>
+
+    <!-- the unbroken line: one pen line that runs the whole page (js/line.js) -->
+    <canvas class="line" id="line-story" aria-hidden="true"></canvas>
+
+    <div class="intro" id="intro">
+      <span class="pill"><i></i>Closed beta · Android tablets</span>
+      <h1>Ink that keeps up with <em>your pen.</em></h1>
+      <p>Notation is a notebook built on a few beliefs about writing by hand. Scroll to read them, or simply write.</p>
+      <div class="ctas">
+        <a class="btn btn-solid" href="download/">Join the beta</a>
+        <a class="btn btn-soft" href="#write">Read the beliefs</a>
+      </div>
+      <p class="try" aria-hidden="true" id="line-start"><svg><use href="assets/img/sprite.svg#i-pen"/></svg>Go on, press and write anywhere</p>
+    </div>
+
+    <div class="captions">
+      <article class="cap front" id="write" data-in="0" data-out="1.05">
+        <span class="kicker">One · Ink first</span>
+        <h2>The pen should <span class="mk" data-mark="under">never wait</span> for the app.</h2>
+        <p class="hint" id="hint-write"><svg><use href="assets/img/sprite.svg#i-pen"/></svg>Your turn. Write on the tablet.</p>
+      </article>
+      <article class="cap side right" data-in="1.3" data-out="1.95">
+        <span class="kicker">Two · Just the page</span>
+        <h2><span class="mk" data-mark="circle">Nothing</span> between you and the page.</h2>
+        <p>Tools come when you reach for them and step aside when you don't. No feeds, no badges. Just the page, and what you put on it.</p>
+      </article>
+      <article class="cap front" id="read" data-in="2.15" data-out="3.15">
+        <span class="kicker">Three · Reading is writing</span>
+        <h2><span class="mk" data-mark="bracket">Think in the margins.</span></h2>
+      </article>
+      <article class="cap side left" data-in="3.3" data-out="3.95">
+        <span class="kicker">Four · Curiosity</span>
+        <h2><span class="mk" data-mark="query">Questions</span> belong where they start.</h2>
+        <p>A word you don't know, a passage in another language: ask the page itself, right where you are reading, without leaving your train of thought.</p>
+      </article>
+      <article class="cap front" id="book" data-in="4.15" data-out="5.1">
+        <span class="kicker">Five · Your own book</span>
+        <h2>Read it like it's <span class="mk" data-mark="under">your own book.</span></h2>
+        <p>Pages curl and turn the way paper does. Write in the margins, and pick up where you left off.</p>
+      </article>
+      <article class="cap side right" id="keep" data-in="5.25" data-out="6.1">
+        <span class="kicker">Six · Yours</span>
+        <h2>Your notes are <span class="mk" data-mark="double">yours.</span></h2>
+        <p>They live on your tablet. There is no account to make and nothing to sign in to. They stay there unless you back them up or share them. Switch the internet off, and your notes open and write as before.</p>
+      </article>
+      <article class="cap front" id="private" data-in="6.3" data-out="10">
+        <span class="kicker">Seven · Made to suit you</span>
+        <h2>Your paper, <span class="mk" data-mark="wave">your light.</span></h2>
+        <p>Paper and colours for day and night, type for tired eyes, and motion you can turn down. Try one:</p>
+        <div class="papers" role="group" aria-label="Choose a paper">
+          <button data-paper="frost"><i></i>Frost</button>
+          <button data-paper="sage"><i></i>Sage</button>
+          <button data-paper="study"><i></i>Study</button>
+          <button data-paper="indigo"><i></i>Indigo</button>
+          <button data-paper="graphite"><i></i>Graphite</button>
+          <button data-night aria-pressed="false" class="night"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor"/></svg>Night</button>
+        </div>
+      </article>
+    </div>
+
+    <!-- pieces that come out of the tablet -->
+    <div class="pops" id="pops-read" aria-hidden="true">
+      <div class="card dict"><b class="serif">entropy</b> <i>noun</i><p>A measure of disorder: the number of ways a system can be arranged and look the same.</p></div>
+      <div class="card trans"><span class="kicker">Translate · on your tablet</span><p>L'entropie mesure les façons dont un système peut être arrangé.</p></div>
+    </div>
+    <div class="pops" id="pops-keep" aria-hidden="true">
+      <span class="chip"><i class="no"></i>No account</span>
+      <span class="chip"><i class="no"></i>No ads</span>
+      <span class="chip"><i style="background:var(--acc)"></i>On your tablet</span>
+      <span class="chip"><i style="background:var(--acc)"></i>Works offline</span>
+    </div>
+
+    <!-- calm: the page around the tablet settles too -->
+    <div class="veil" id="veil" aria-hidden="true"></div>
+
+    <div class="floor" id="floor" aria-hidden="true"></div>
+    <div class="dock" id="dock" aria-hidden="true">
+      <div class="tablet">
+        <span class="body2"></span>
+        <span class="cam"></span>
+        <div class="screen">
+          <!-- 1 · a handwritten page -->
+          <svg class="layer" id="L-notes" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+            <defs><g id="notes-rules"></g></defs>
+            <rect width="1600" height="1000" fill="var(--paper)"/>
+            <g id="rules"></g>
+            <line x1="96" x2="96" y1="0" y2="1000" stroke="var(--acc2)" stroke-opacity=".3" stroke-width="2"/>
+            <rect class="sx" id="n-hl" x="196" y="566" width="300" height="66" rx="10" fill="var(--hl)" opacity=".85"/>
+            <g id="n-lines"></g>
+            <path id="n-ul" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="M184 650 C 270 704, 440 702, 530 636" fill="none" stroke="var(--acc)" stroke-width="5.5" stroke-linecap="round"/>
+            <g transform="translate(1010 470)">
+              <path id="n-ax" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="M0 0 V 300 H 450" fill="none" stroke="var(--ink)" stroke-opacity=".55" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path id="n-cv" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="M4 290 C 90 280, 150 140, 230 80 S 370 34, 440 26" fill="none" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/>
+              <text id="n-cl" class="hand" x="320" y="88" font-size="44" style="fill:var(--acc);opacity:0">S(t)</text>
+              <text id="n-tl" class="hand" x="390" y="344" font-size="36" style="opacity:0">time</text>
+            </g>
+            <g id="n-tool" transform="translate(560 34)" opacity=".95">
+              <rect width="480" height="66" rx="33" fill="var(--ink)" opacity=".06"/>
+              <circle cx="46" cy="33" r="14" fill="var(--ink)"/><circle cx="46" cy="33" r="20" fill="none" stroke="var(--acc)" stroke-width="3"/>
+              <circle cx="96" cy="33" r="14" fill="var(--acc)"/><circle cx="142" cy="33" r="14" fill="var(--acc2)"/>
+              <rect x="186" y="22" width="2" height="22" fill="var(--ink)" opacity=".2"/>
+              <path d="M222 46 l24 -26 l9 9 l-24 26 h-9z" fill="var(--ink)" opacity=".7"/>
+              <rect x="282" y="21" width="36" height="24" rx="5" fill="var(--hl)"/>
+              <ellipse cx="362" cy="33" rx="16" ry="12" fill="none" stroke="var(--ink)" stroke-opacity=".6" stroke-width="3" stroke-dasharray="6 5"/>
+              <path d="M410 22 h32 M410 33 h32 M410 44 h20" stroke="var(--ink)" stroke-opacity=".6" stroke-width="3.5" stroke-linecap="round"/>
+            </g>
+          </svg>
+
+          <!-- 2 · a PDF in reading mode -->
+          <div class="layer" id="L-pdf" style="opacity:0">
+            <svg class="layer" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+              <rect width="1600" height="1000" fill="var(--paper)"/>
+              <line x1="800" x2="800" y1="40" y2="960" stroke="var(--ink)" stroke-opacity=".08" stroke-width="2"/>
+              <rect class="sx" id="p-hl" x="104" y="362" width="356" height="40" rx="6" fill="var(--hl)"/>
+              <g id="pdf-left"></g>
+              <g id="pdf-right"></g>
+              <text class="pdf-t" x="110" y="120" font-size="20" letter-spacing="3" style="fill:var(--acc)">CHAPTER THREE</text>
+              <text class="pdf-t" x="110" y="190" font-size="54" font-weight="600">Heat and order</text>
+              <text class="pdf-t" x="110" y="930" font-size="20" opacity=".5">41</text>
+              <text class="pdf-t" x="1480" y="930" font-size="20" opacity=".5">44</text>
+              <path id="p-ar" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="M470 380 C 560 360, 600 300, 640 250" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/>
+              <text id="p-note" class="hand" x="560" y="228" font-size="46" style="fill:var(--acc);opacity:0">lecture 7!</text>
+              <g id="p-dict" class="pop" style="opacity:0">
+                <rect x="160" y="430" width="520" height="190" rx="18" fill="var(--bg)" opacity=".96"/>
+                <rect x="160" y="430" width="520" height="190" rx="18" fill="none" stroke="var(--ink)" stroke-opacity=".08"/>
+                <text class="pdf-t" x="194" y="482" font-size="32" font-weight="600">entropy</text>
+                <text class="ui-t" x="326" y="482" font-size="20" opacity=".55">noun</text>
+                <text class="ui-t" x="194" y="528" font-size="22" opacity=".8">a measure of disorder: the number of ways</text>
+                <text class="ui-t" x="194" y="560" font-size="22" opacity=".8">a system can be arranged unchanged.</text>
+                <rect x="194" y="580" width="110" height="28" rx="14" fill="var(--acc)" opacity=".15"/>
+                <text class="ui-t" x="214" y="600" font-size="17" style="fill:var(--acc)">Translate</text>
+              </g>
+            </svg>
+            <div class="leaf" id="leaf"><div class="face"><svg viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice" id="leaf-face"></svg></div><div class="back"><svg viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice" id="leaf-back"></svg></div><div class="shade" id="leaf-shade"></div></div>
+          </div>
+
+          <!-- 3 · the library -->
+          <svg class="layer" id="L-lib" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" style="opacity:0">
+            <rect width="1600" height="1000" fill="var(--bg)"/>
+            <rect width="360" height="1000" fill="var(--surface)"/>
+            <g id="lib-tree" transform="translate(40 80)"></g>
+            <text class="pdf-t" x="430" y="120" font-size="46" font-weight="600">Coursework</text>
+            <text class="ui-t" x="430" y="160" font-size="20" opacity=".55">8 notebooks · edited today</text>
+            <g id="lib-covers"></g>
+          </svg>
+
+          <div class="toast" id="toast"><svg><use href="assets/img/sprite.svg#i-shield"/></svg>Saved on this tablet</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="rail" id="rail" aria-label="Chapters">
+      <a href="#write" data-ch="0">Write</a><a href="#read" data-ch="1">Read</a><a href="#keep" data-ch="2">Organise</a><a href="#private" data-ch="3">Private</a>
+    </nav>
+  </div>
 </section>
 
-<div class="story" id="story">
-  <div class="steps" id="steps">
-    <div class="rail"><i id="railfill"></i></div>
+<section class="proverb-sec" id="proverb" aria-label="Notation's first line">
+  <figure class="wrap">
+    <blockquote class="proverb mk" data-mark="flourish">The faintest ink is more powerful than the strongest memory.</blockquote>
+    <figcaption>— Chinese proverb</figcaption>
+  </figure>
+</section>
 
-    <div class="step" data-s="1" id="ch1"><div class="chap">Chapter 1 · A notebook</div><div class="when">2:00 pm</div><h2>Everything starts in your library.</h2><p>Folders for each class, your notebooks, PDFs and books, and the page you were last on, all in one place.</p></div>
-    <div class="step" data-s="2"><h2>A new notebook, your way.</h2><p>One tap on New notebook opens a blank page. Hold it instead to pick the name, the paper and a cover first.</p></div>
-    <div class="step" data-s="3"><h2>Open it, and the page is ready.</h2><p>The tools sit above the page; the page gets the rest of the screen.</p></div>
-    <div class="step" data-s="4"><h2>Write, and draw a graph by hand.</h2><p>Pens that feel like ink, with pressure. Straight lines snap when you hold the pen still at the end.</p></div>
-    <div class="step" data-s="5"><div class="when">oops</div><h2>A slip? Scribble over it.</h2><p>20 ÷ 4 is not 8. Scribble across the mistake and it disappears; no eraser hunt, no lifting the pen.</p></div>
-    <div class="step" data-s="6"><h2>Work it out on Rough.</h2><p>Side notes open beside the page, never on top of it. Rough is scrap paper for the working; Page notes keep the reminder with this page.</p></div>
-    <div class="step" data-s="7"><h2>Pin a question to the line.</h2><p>Not sure why the graph is straight? Pin a question right there. Come back, answer it, mark it solved.</p></div>
-
-    <div class="step" data-s="8" id="ch2"><div class="chap">Chapter 2 · A PDF</div><div class="when">4:30 pm</div><h2>Bring in the worksheet.</h2><p>Import a PDF, EPUB or .docx from your files. It joins the library next to your notes.</p></div>
-    <div class="step" data-s="9"><h2>Look up a word, right on the page.</h2><p>Select “vertical” and tap Define. The meaning opens beside the word, on the device.</p></div>
-    <div class="step" data-s="10"><h2>Translate, without leaving.</h2><p>“Ladder” in Hindi? Once a language is downloaded, Translate works with the internet off too.</p></div>
-    <div class="step" data-s="11"><h2>Solve it between the lines.</h2><p>Write the working beside the question, then pin it as a Solution so you find it again before the test.</p></div>
+<section class="section maker" id="why">
+  <div class="wrap">
+    <div class="maker-in rise">
+      <span class="kicker">Why Notation</span>
+      <blockquote class="serif">
+        <p>Writing by hand is how many of us think. On paper the pen never hesitates, the page never interrupts, and the notebook belongs to you.</p>
+        <p>We wanted a tablet to feel like that. So we started with the ink, made everything else stay out of its way, and kept your notes where they belong: with you.</p>
+      </blockquote>
+      <p class="sig"><span class="hand-sig mk" data-mark="under">Carapex</span>the makers of Notation</p>
+    </div>
   </div>
+</section>
 
-  <div class="stagewrap"><div class="stage" id="stage" data-s="0"><div class="dev" id="dev"><div class="scr" id="scr">
-
-
-<!-- LIBRARY -->
-<div class="layer" id="lib">
-  <div class="lt"><b>Notation</b><span class="srch"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search notes</span></div>
-  <div class="cont"><span class="th"></span><div style="flex:1"><small>CONTINUE WRITING</small><b>Revision notes</b><div style="color:#6b737c">6 pages · edited yesterday</div></div><span class="btn">Open notebook</span></div>
-  <div class="lrow"><b>All notebooks</b><span class="lact"><span>New folder</span><span id="impbtn">Import PDF/EPUB</span><span class="btn" id="newbtn">+ New notebook</span></span></div>
-  <div class="grid">
-    <div class="fold"><i style="background:#f4a77a"></i><span>Home</span><small>2 notebooks</small></div>
-    <div class="fold"><i style="background:#b9a6e8"></i><span>Ideas</span><small>4 notebooks</small></div>
-    <div class="fold"><i style="background:#86b2e6"></i><span>School</span><small>12 notebooks</small></div>
-    <div class="nb" id="newnb"><i style="background:#2f8f86"><b style="position:absolute;left:10px;top:14px;color:#fff;font-family:Caveat;font-size:20px">Speed</b></i><span>Speed</span></div>
-    <div class="nb"><i style="background:#fff;background-image:linear-gradient(#e6e6e6 1px,transparent 1px);background-size:8px 8px"></i><span>My week</span></div>
+<section class="closing" id="get">
+  <div class="wrap">
+    <h2 class="rise">Write the <em>first line.</em></h2>
+    <div class="sheet rise">
+      <canvas id="first-line" aria-label="A page to write on"></canvas>
+      <!-- the unbroken line ends here: it signs the page, "Notation." (js/line.js, js/signature.js).
+           Start to write and the name steps into the corner, like a maker's mark -->
+      <div class="signed" id="signed" role="img" aria-label="Notation"></div>
+    </div>
+    <div class="sheet-note rise">
+      <span class="ask"><svg aria-hidden="true"><use href="assets/img/sprite.svg#i-pen"/></svg>Your turn. The paper is yours.</span>
+      <span class="yours">That's your first line. <button id="sheet-clear" type="button">Start over</button></span>
+    </div>
+    <p class="rise">Notation is in a closed beta on Google Play. Join, and the next line is yours to write on your own tablet.</p>
+    <div class="ctas rise">
+      <a class="btn btn-solid" href="download/"><svg><use href="assets/img/sprite.svg#i-play"/></svg>Join the beta</a>
+      <a class="btn btn-soft" href="updates/">What's in it</a>
+    </div>
   </div>
-  <div id="sheet"><h4>New notebook</h4><div class="fld">Speed</div>
-    <div class="chips"><span>Blank</span><span class="r">Ruled</span><span class="g on">Grid</span><span>Dotted</span></div>
-    <div class="cov"><i style="background:#2f8f86" class="on"></i><i style="background:#d0605e"></i><i style="background:#e0a21b"></i><i style="background:#5b7fd6"></i><i style="background:#1b1f24"></i></div>
-    <div class="sact"><span style="height:32px;display:flex;align-items:center;padding:0 10px;color:#6b737c;font-weight:600">Cancel</span><span class="btn" id="create">Create</span></div>
-  </div>
-</div>
+</section>
+</main>
+<canvas class="line-page" id="line-page" aria-hidden="true"></canvas>
 
-<!-- EDITOR -->
-<div class="layer" id="ed">
-  <div class="top"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><b>Speed</b><small>Library › School · Saved</small><span style="flex:1"></span><svg class="ico" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M14 4v16"/></svg></div>
-  <div class="tbar">
-    <span><svg class="ico" viewBox="0 0 24 24"><path d="M5 14c0-5 4-9 8-9 3 0 6 2 6 5 0 4-5 6-9 6"/><path d="M8 16l-2 4"/></svg></span><hr>
-    <span class="on"><svg class="ico" viewBox="0 0 24 24" style="stroke:#1f7a7a"><path d="M4 20l3-9 9-7 4 4-7 9z"/></svg></span>
-    <span><svg class="ico" viewBox="0 0 24 24"><path d="M6 18l4-10 8 4-4 6z"/><path d="M4 21h16" stroke="#e0b21f"/></svg></span>
-    <span><svg class="ico" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="7" rx="1"/><path d="M8 9v7M12 9v7M16 9v7" opacity=".5"/></svg></span>
-    <span><svg class="ico" viewBox="0 0 24 24"><path d="M4 16l9-9 6 6-7 7H8z"/><path d="M12 20h8"/></svg></span><hr>
-    <span><svg class="ico" viewBox="0 0 24 24"><path d="M6 6h12M12 6v13"/></svg></span>
-    <span><svg class="ico" viewBox="0 0 24 24"><rect x="4" y="12" width="7" height="7"/><circle cx="16" cy="8" r="4"/></svg></span>
-    <span><svg class="ico" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 10h16M10 5v14"/></svg></span>
-    <span><svg class="ico" viewBox="0 0 24 24"><path d="M6 5h12v10l-5 5H6z"/></svg></span>
-    <span><svg class="ico" viewBox="0 0 24 24"><path d="M5 5h14v10H10l-5 4z"/><path d="M12 8v4M10 10h4"/></svg></span><hr>
-    <span><svg class="ico" viewBox="0 0 24 24"><path d="M9 4h6v16H9z"/><path d="M12 8h3M12 12h3M12 16h3"/></svg></span>
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <a class="brand" href="./"><svg aria-hidden="true"><use href="assets/img/sprite.svg#mark"/></svg>Notation</a>
+      <small>Notes, Docs &amp; PDF for Android tablets. © 2026 Carapex.</small>
+    </div>
+    <nav aria-label="Footer">
+      <a href="updates/">Updates</a><a href="download/">Join the beta</a><a href="support/">Support</a><a href="privacy/">Privacy policy</a><a href="licences/">Font licences</a>
+    </nav>
   </div>
-  <div class="page" id="pg">
-    <div class="w a" style="left:24px;top:14px;font-size:40px;font-weight:600;color:#1f7a7a">Speed</div>
-    <div class="w a" style="left:26px;top:68px;font-size:24px;transition-delay:.4s">speed = distance ÷ time</div>
-    <svg class="gsvg" width="500" height="400" style="position:absolute;left:0;top:0;overflow:visible">
-      <line class="a" x1="290" y1="320" x2="290" y2="130" stroke="#1b1f24" stroke-width="2" style="--l:200;transition-delay:.9s"/>
-      <line class="a" x1="290" y1="320" x2="470" y2="320" stroke="#1b1f24" stroke-width="2" style="--l:200;transition-delay:1.1s"/>
-      <path class="a" d="M290 320 L450 160" stroke="#d0302b" stroke-width="3" style="--l:240;transition-delay:1.4s"/>
-      <path class="a" d="M450 160 L450 320 M290 160 L450 160" stroke="#1d3f9a" stroke-width="1.4" stroke-dasharray="4 5" style="--l:340;transition-delay:1.9s;opacity:.7"/>
-    </svg>
-    <div class="w a" style="left:418px;top:326px;font-size:20px;transition-delay:2s">4 s</div>
-    <div class="w a" style="left:246px;top:146px;font-size:20px;transition-delay:2.1s">20 m</div>
-    <div class="w a" style="left:300px;top:100px;font-size:18px;color:#6b737c;transition-delay:2.2s">distance · time</div>
-    <div class="w b" style="left:26px;top:120px;font-size:24px">20 ÷ 4 =</div>
-    <div class="w b gone" style="left:120px;top:120px;font-size:24px;transition-delay:.6s">8 m/s</div>
-    <svg width="500" height="400" style="position:absolute;left:0;top:0;overflow:visible"><path id="scrib" pathLength="420" d="M116 138 L176 128 L120 146 L182 134 L118 152 L184 140 L124 156 L178 148"/></svg>
-    <div class="w c" style="left:120px;top:120px;font-size:24px;color:#1f8a4c">5 m/s</div>
-    <div class="w r" style="left:26px;top:166px;font-size:20px;color:#6b737c">check on Rough →</div>
-    <span class="pin" id="p1" style="left:368px;top:212px;background:#e0457b">?</span>
-    <div class="card" id="k1" style="left:150px;top:238px"><span class="k" style="background:#fde4ec;color:#c2185b">Question</span><p>Why is the line straight?</p><div class="re"><b>You</b> · Same distance every second: the speed doesn’t change. <span style="color:#1f8a4c;font-weight:700">Solved ✓</span></div></div>
-  </div>
-  <div class="chip" id="c1" style="left:330px;top:470px">Scribble to erase</div>
-  <div id="side"><span class="seg"><span>Page notes</span><span class="tr">Rough</span></span>
-    <div class="w r" style="left:16px;top:58px;font-size:22px;color:#1b1f24;transition-delay:.7s">20 ÷ 4 = ?</div>
-    <div class="w r" style="left:16px;top:92px;font-size:22px;color:#1b1f24;transition-delay:1.1s">4 × 5 = 20 ✓</div>
-    <div class="w r" style="left:16px;top:126px;font-size:22px;color:#d0302b;transition-delay:1.5s">4 × 8 = 32 ✗</div>
-    <div id="pnote"><b style="display:block;font-size:11px;color:#6b737c;letter-spacing:.06em">PAGE NOTE · P. 1</b>Speed is the slope of the distance–time graph.</div>
-  </div>
-</div>
+</footer>
 
-<!-- PDF -->
-<div class="layer" id="pdf">
-  <div class="top"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><b>Worksheet 3 · Pythagoras</b><small>PDF · Maths · 4 pages</small></div>
-  <div class="pp">
-    <h5>MATHS · WORKSHEET 3</h5><h6>Right-angled triangles</h6>
-    <p class="q">Q4.</p>
-    <p style="margin:0">A <span class="sel" id="v2">ladder</span> 5 m long leans against a <span class="sel" id="v1">vertical</span> wall. Its foot is 3 m from the wall on level ground. How high up the wall does the ladder reach?</p>
-    <svg class="gsvg" width="560" height="430" style="position:absolute;left:0;top:0;overflow:visible">
-      <path class="s" d="M60 360 L60 250 L140 360 Z" stroke="#1d3f9a" stroke-width="2.4" style="--l:360"/>
-      <path class="s" d="M60 348 L72 348 L72 360" stroke="#1d3f9a" stroke-width="1.6" style="--l:30;transition-delay:.4s"/>
-      <ellipse class="s" cx="412" cy="381" rx="56" ry="20" stroke="#1f8a4c" stroke-width="2.4" style="--l:260;transition-delay:2s"/>
-    </svg>
-    <div class="w s" style="left:96px;top:362px;font-size:20px;transition-delay:.5s">3</div>
-    <div class="w s" style="left:106px;top:280px;font-size:20px;transition-delay:.6s">5</div>
-    <div class="w s" style="left:38px;top:290px;font-size:20px;transition-delay:.7s">h</div>
-    <div class="w s" style="left:190px;top:250px;font-size:24px;transition-delay:.8s">h² + 3² = 5²</div>
-    <div class="w s" style="left:190px;top:290px;font-size:24px;transition-delay:1.2s">h² = 25 − 9 = 16</div>
-    <div class="w s" style="left:370px;top:362px;font-size:28px;color:#1f8a4c;transition-delay:1.7s">h = 4 m</div>
-  </div>
-  <div class="selbar" id="sb1" style="left:230px;top:200px"><span>Copy</span><b>Define</b><span>Translate</span><span style="color:#e0b21f">▮</span><span>Tag</span></div>
-  <div class="card" id="def" style="left:370px;top:150px;width:260px"><b style="font-size:16px">vertical</b> <span style="color:#888">/ˈvɜːtɪk(ə)l/</span><div style="font-size:11px;letter-spacing:.08em;color:#888;margin-top:6px">ADJECTIVE</div><p style="margin-top:4px">at a right angle to level ground; straight up and down</p></div>
-  <div class="card" id="tr" style="left:300px;top:120px;width:250px"><div style="font-size:11px;letter-spacing:.08em;color:#888">TRANSLATE · ENGLISH → HINDI</div><p style="color:#888;margin-top:8px">ladder</p><b style="font-size:22px;display:block;margin-top:2px">सीढ़ी</b><div style="font-size:11px;color:#888;margin-top:8px">Translated on this device</div></div>
-  <span class="pin" id="p2" style="left:592px;top:396px;background:#1f8a4c">✓</span>
-  <div class="card" id="k2" style="left:470px;top:300px;width:220px"><span class="k" style="background:#e3f4ea;color:#1f8a4c">Solution</span><p>h = 4 m, by Pythagoras (a 3–4–5 triangle).</p></div>
-  <div id="imp"><svg class="ico" viewBox="0 0 24 24" style="stroke:#fff"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Imported Worksheet 3.pdf</div>
-</div>
-
-<span class="tap" id="tap"></span>
-  </div></div></div></div>
-</div>
-
-<section class="band"><div class="proms">
-  <div class="prom"><h3>On your device</h3><p>Notes, PDFs and books stay on your device. Back them up where you choose.</p></div>
-  <div class="prom"><h3>No account</h3><p>Open it and write. No sign-up, no email, no password.</p></div>
-  <div class="prom"><h3>No ads</h3><p>Nothing to click away. The page is yours.</p></div>
-</div></section>
-<section class="band" id="why"><div class="why"><div class="k">Why Notation</div>
-  <p>Studying used to mean three apps: one for handwriting, one for PDFs, one for books, and notes lost somewhere between them. Notation keeps them in one place, with the page always first.</p>
-  <div class="s">— the makers of Notation, at Carapex</div></div></section>
-<section class="band" id="get"><div class="close">
-  <h2>Your turn. Write the first line.</h2>
-  <p>Free during the beta, for Android. No account, no ads.</p>
-  <a class="gp big" href="download/" style="display:inline-flex">Join the beta</a>
-  <svg class="sig" id="sig" viewBox="0 60 3630 780" aria-label="Notation"><path d="M22 700 C43.3 680.0 98.7 629.2 150.0 580.0 C201.3 530.8 265.0 464.7 330.0 405.0 C395.0 345.3 480.0 269.8 540.0 222.0 C600.0 174.2 650.8 142.0 690.0 118.0 C729.2 94.0 752.0 79.7 775.0 78.0 C798.0 76.3 821.8 86.8 828.0 108.0 C834.2 129.2 826.7 163.0 812.0 205.0 C797.3 247.0 768.7 300.8 740.0 360.0 C711.3 419.2 672.5 498.3 640.0 560.0 C607.5 621.7 566.7 689.2 545.0 730.0 C523.3 770.8 509.5 788.7 510.0 805.0 C510.5 821.3 529.7 833.8 548.0 828.0 C566.3 822.2 591.3 797.2 620.0 770.0 C648.7 742.8 685.0 700.7 720.0 665.0 C755.0 629.3 792.5 591.0 830.0 556.0 C867.5 521.0 911.7 479.3 945.0 455.0 C978.3 430.7 1010.5 410.8 1030.0 410.0 C1049.5 409.2 1059.0 425.0 1062.0 450.0 C1065.0 475.0 1051.3 525.0 1048.0 560.0 C1044.7 595.0 1038.0 629.2 1042.0 660.0 C1046.0 690.8 1055.7 725.0 1072.0 745.0 C1088.3 765.0 1115.3 778.8 1140.0 780.0 C1164.7 781.2 1195.3 763.8 1220.0 752.0 C1244.7 740.2 1269.7 734.3 1288.0 709.0 C1306.3 683.7 1311.3 643.2 1330.0 600.0 C1348.7 556.8 1380.0 481.7 1400.0 450.0 C1420.0 418.3 1430.0 417.7 1450.0 410.0 C1470.0 402.3 1498.3 397.3 1520.0 404.0 C1541.7 410.7 1566.7 420.7 1580.0 450.0 C1593.3 479.3 1600.8 533.3 1600.0 580.0 C1599.2 626.7 1591.7 693.3 1575.0 730.0 C1558.3 766.7 1525.8 790.0 1500.0 800.0 C1474.2 810.0 1442.0 806.7 1420.0 790.0 C1398.0 773.3 1377.7 738.3 1368.0 700.0 C1358.3 661.7 1357.5 601.7 1362.0 560.0 C1366.5 518.3 1380.3 474.7 1395.0 450.0 C1409.7 425.3 1425.8 417.0 1450.0 412.0 C1474.2 407.0 1508.3 415.3 1540.0 420.0 C1571.7 424.7 1613.3 455.0 1640.0 440.0 C1666.7 425.0 1683.3 352.8 1700.0 330.0 C1716.7 307.2 1712.3 308.5 1740.0 303.0 C1767.7 297.5 1856.0 297.3 1866.0 297.0 C1876.0 296.7 1811.5 323.8 1800.0 301.0 C1788.5 278.2 1798.0 160.2 1797.0 160.0 C1796.0 159.8 1795.2 233.3 1794.0 300.0 C1792.8 366.7 1791.3 486.7 1790.0 560.0 C1788.7 633.3 1782.3 700.0 1786.0 740.0 C1789.7 780.0 1797.7 790.3 1812.0 800.0 C1826.3 809.7 1852.3 808.0 1872.0 798.0 C1891.7 788.0 1902.0 786.3 1930.0 740.0 C1958.0 693.7 2005.0 571.7 2040.0 520.0 C2075.0 468.3 2133.3 450.0 2140.0 430.0 C2146.7 410.0 2101.7 398.3 2080.0 400.0 C2058.3 401.7 2029.2 413.3 2010.0 440.0 C1990.8 466.7 1970.8 511.7 1965.0 560.0 C1959.2 608.3 1964.2 690.7 1975.0 730.0 C1985.8 769.3 2009.2 788.3 2030.0 796.0 C2050.8 803.7 2080.0 793.7 2100.0 776.0 C2120.0 758.3 2138.0 732.7 2150.0 690.0 C2162.0 647.3 2167.3 565.0 2172.0 520.0 C2176.7 475.0 2178.3 406.7 2178.0 420.0 C2177.7 433.3 2171.7 545.0 2170.0 600.0 C2168.3 655.0 2163.7 716.3 2168.0 750.0 C2172.3 783.7 2181.3 794.3 2196.0 802.0 C2210.7 809.7 2237.0 806.3 2256.0 796.0 C2275.0 785.7 2296.0 814.3 2310.0 740.0 C2324.0 665.7 2330.0 422.8 2340.0 350.0 C2350.0 277.2 2344.0 311.8 2370.0 303.0 C2396.0 294.2 2486.0 297.3 2496.0 297.0 C2506.0 296.7 2441.5 323.8 2430.0 301.0 C2418.5 278.2 2428.0 160.2 2427.0 160.0 C2426.0 159.8 2425.2 233.3 2424.0 300.0 C2422.8 366.7 2421.3 486.7 2420.0 560.0 C2418.7 633.3 2412.3 700.0 2416.0 740.0 C2419.7 780.0 2427.7 790.3 2442.0 800.0 C2456.3 809.7 2483.0 808.0 2502.0 798.0 C2521.0 788.0 2538.0 786.3 2556.0 740.0 C2574.0 693.7 2597.3 573.3 2610.0 520.0 C2622.7 466.7 2628.7 406.7 2632.0 420.0 C2635.3 433.3 2630.7 545.0 2630.0 600.0 C2629.3 655.0 2624.0 716.3 2628.0 750.0 C2632.0 783.7 2640.0 794.3 2654.0 802.0 C2668.0 809.7 2694.3 806.3 2712.0 796.0 C2729.7 785.7 2747.0 769.3 2760.0 740.0 C2773.0 710.7 2780.0 668.3 2790.0 620.0 C2800.0 571.7 2806.7 485.0 2820.0 450.0 C2833.3 415.0 2850.0 417.7 2870.0 410.0 C2890.0 402.3 2918.3 397.3 2940.0 404.0 C2961.7 410.7 2986.7 420.7 3000.0 450.0 C3013.3 479.3 3020.8 533.3 3020.0 580.0 C3019.2 626.7 3011.7 693.3 2995.0 730.0 C2978.3 766.7 2945.8 790.0 2920.0 800.0 C2894.2 810.0 2862.0 806.7 2840.0 790.0 C2818.0 773.3 2797.7 738.3 2788.0 700.0 C2778.3 661.7 2777.5 601.7 2782.0 560.0 C2786.5 518.3 2800.3 474.7 2815.0 450.0 C2829.7 425.3 2845.8 417.0 2870.0 412.0 C2894.2 407.0 2928.3 415.3 2960.0 420.0 C2991.7 424.7 3033.3 438.3 3060.0 440.0 C3086.7 441.7 3109.3 403.3 3120.0 430.0 C3130.7 456.7 3123.7 538.3 3124.0 600.0 C3124.3 661.7 3121.0 793.3 3122.0 800.0 C3123.0 806.7 3122.0 693.3 3130.0 640.0 C3138.0 586.7 3151.7 516.3 3170.0 480.0 C3188.3 443.7 3217.0 427.0 3240.0 422.0 C3263.0 417.0 3293.0 427.0 3308.0 450.0 C3323.0 473.0 3327.0 515.0 3330.0 560.0 C3333.0 605.0 3322.3 680.3 3326.0 720.0 C3329.7 759.7 3338.0 786.3 3352.0 798.0 C3366.0 809.7 3390.3 801.3 3410.0 790.0 C3429.7 778.7 3460.0 740.0 3470.0 730.0" pathLength="1"/><circle cx="2636" cy="300" r="26" class="ink"/><circle cx="3550" cy="748" r="62" class="blue"/></svg>
-</div>
-<p class="note">The app is redrawn here to animate; the sample notes and worksheet are made up.</p></section>
-<footer><span>© 2026 Carapex</span><span><a href="privacy/">Privacy</a> · <a href="support/">Support</a> · <a href="updates/">Updates</a></span></footer>
-
-<script src="js/light.js" defer></script>
+<script src="home/js/site.js" defer></script>
+<script src="home/js/ink.js" defer></script>
+<script src="home/js/screens.js" defer></script>
+<script src="home/js/story.js" defer></script>
+<script src="home/js/signature.js" defer></script>
+<script src="home/js/line.js" defer></script>
+<script type="importmap">{"imports":{"three":"./home/vendor/three/three.module.min.js"}}</script>
+<script type="module" src="home/js/tablet3d.js"></script>
 </body>
 </html>

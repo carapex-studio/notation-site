@@ -16,12 +16,12 @@
 // Made from the Play Store captures by tools/screens.py. write.page is where the paper starts
 // (a fraction of the screen's height): the written page shows from there down.
 window.NOTATION_SCREENS = {
-  write:   { start: 'assets/screens/write-start.webp', end: 'assets/screens/write-end.webp', page: .196 },
+  write:   { start: 'home/assets/screens/write-start.webp', end: 'home/assets/screens/write-end.webp', page: .196 },
   read:    { start: null, end: null },
   // Five · your own book: the spread read.end leaves open, and the spread after its page turns
   book:    { start: null, end: null },
-  library: { start: 'assets/screens/library.webp', end: null },
-  private: { start: 'assets/screens/private.webp' },
+  library: { start: 'home/assets/screens/library.webp', end: null },
+  private: { start: 'home/assets/screens/private.webp' },
   // Screen recordings of the real app, one per chapter (tools/RECORDING.md, tools/clips.py).
   // Give the path without its ending ('assets/clips/write'); the .mp4 and its -first.jpg and
   // -last.jpg sit beside it. Once any clip is listed, the tablet shows the clips and leaves the
