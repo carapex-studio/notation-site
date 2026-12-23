@@ -53,20 +53,19 @@
   const themeMeta = document.querySelector('meta[name=theme-color]');
   let lastTheme = '';
   const colors = {}; // current theme colours as [r,g,b,a], shared with the 3D tablet
-  function setTheme(a, b, t) {
-    t = Math.round(t * 10) / 10; // ten steps are enough for a .4 s fade; each one restyles the whole page
-    const key = (a === b ? 'x' : t.toFixed(3)) + a.name + '|' + b.name;
-    if (key === lastTheme) return;
-    lastTheme = key;
-    for (const k in a) {
-      const x = a[k], y = b[k];
-      const c = [0, 1, 2].map(i => Math.round(x[i] + (y[i] - x[i]) * t));
-      colors[k] = [c[0], c[1], c[2], x[3] + (y[3] - x[3]) * t];
-      root.setProperty('--' + k, `rgba(${c[0]},${c[1]},${c[2]},${+(x[3] + (y[3] - x[3]) * t).toFixed(3)})`);
+  // The colours change in one step, so the page is restyled once. The old background lies on top as a
+  // plain sheet and fades away, which the graphics chip does by itself.
+  const wash = document.createElement('div'); wash.className = 'wash'; document.querySelector('.backdrop').appendChild(wash);
+  function setTheme(o) {
+    if (o.name === lastTheme) return;
+    if (lastTheme && !reduce.matches && wash.animate) {
+      wash.style.background = root.getPropertyValue('--bg'); wash.getAnimations().forEach(a => a.cancel());
+      wash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-in-out' });
     }
-    const lightish = o => o.bg[0] + o.bg[1] + o.bg[2] > 384;
-    root.setProperty('--ruled-o', (a === frost ? 1 - t : 0).toFixed(3));
-    root.colorScheme = lightish(t > .5 ? b : a) ? 'light' : 'dark';
+    lastTheme = o.name;
+    for (const k in o) { const c = colors[k] = o[k]; root.setProperty('--' + k, `rgba(${c[0]},${c[1]},${c[2]},${+c[3].toFixed(3)})`); }
+    root.setProperty('--ruled-o', o === frost ? 1 : 0);
+    root.colorScheme = o.bg[0] + o.bg[1] + o.bg[2] > 384 ? 'light' : 'dark';
     if (themeMeta) themeMeta.content = root.getPropertyValue('--bg'); // inline value: no forced style recalc
   }
 
@@ -435,10 +434,9 @@
     lastP = p;
 
     // theme
-    if (gates.paper > 0 && gates.paper < 1) setTheme(night, paper, ease(gates.paper));
-    else if (!gates.paper) setTheme(frost, night, ease(gates.night));
-    else if (!chosen || p < 6.05) setTheme(paper, paper, 0);
-    else { const pk = PAPERS[chosen.paper][chosen.night ? 1 : 0]; setTheme(pk, pk, 0); }
+    if (p < GATE_AT.night) setTheme(frost);
+    else if (p < GATE_AT.paper) setTheme(night);
+    else setTheme(chosen && p >= 6.05 ? PAPERS[chosen.paper][chosen.night ? 1 : 0] : paper);
 
     // tablet pose
     const e0 = ease(seg(p, -1, 0));
@@ -564,7 +562,7 @@
     toast.style.transform = `translate(-50%,${(1 - tt) * 140}%)`;
 
     // the 3D tablet (js/tablet3d.js), when the device can show it, draws from the same state
-    if (window.Tablet3D) window.Tablet3D.update({ p, q, gates, colors, theme: lastTheme, vw, vh, BASE_W, RATIO, shots: SHOTS });
+    if (window.Tablet3D) window.Tablet3D.update({ p, q, gates, colors, themes: { frost, night, paper }, theme: lastTheme, vw, vh, BASE_W, RATIO, shots: SHOTS });
     if (window.InkLine) window.InkLine.frame(p);
   }
   const capBase = c => c.classList.contains('side') && !narrow ? 'translateY(-50%) ' : '';
@@ -629,7 +627,7 @@
   // chapter six: choose a paper (and night); the whole site follows
   const pbtns = [...document.querySelectorAll('.papers [data-paper]')], nbtn = document.querySelector('.papers [data-night]');
   const pick = () => { pbtns.forEach(b => b.setAttribute('aria-pressed', chosen && b.dataset.paper === chosen.paper));
-    nbtn.setAttribute('aria-pressed', !!(chosen && chosen.night)); lastTheme = ''; frame(true, cur); };
+    nbtn.setAttribute('aria-pressed', !!(chosen && chosen.night)); frame(true, cur); };
   pbtns.forEach(b => b.addEventListener('click', () => { chosen = { paper: b.dataset.paper, night: chosen ? chosen.night : false }; pick(); }));
   if (nbtn) nbtn.addEventListener('click', () => { chosen = { paper: chosen ? chosen.paper : 'study', night: !(chosen && chosen.night) }; pick(); });
 

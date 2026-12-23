@@ -86,29 +86,25 @@ function start() {
   // stand-ins' "slice". Screenshots fill the whole space.
   const DH = 1600 / SA, SL = DH / 1000, OX = -(1600 * SL - 1600) / 2;
   const standIn = c => { c.save(); c.translate(OX, 0); c.scale(SL, SL); };
-  // its picture is no finer than the window can show: a quarter of the memory on ordinary laptops and phones
-  const CW = weak || innerWidth * ratioFor(innerWidth, innerHeight) < 2100 ? 1536 : 2048, CH = Math.round(CW / SA), K = CW / 1600;
-  const scr = document.createElement('canvas'); scr.width = CW; scr.height = CH;
-  const g = scr.getContext('2d');
-  const screenTex = new THREE.CanvasTexture(scr);
-  screenTex.colorSpace = THREE.SRGBColorSpace;
-  screenTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const screen = new THREE.Mesh(screenGeo, new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
+  // Two layers share the screen. Each holds one finished picture (see SCENES); the upper one fades or
+  // wipes in over the lower. Pictures are painted once, ahead of time, so nothing is painted or sent
+  // to the graphics card while the story moves.
+  const CW = innerWidth <= 860 ? 1024 : weak || coarse || innerWidth * ratioFor(innerWidth, innerHeight) < 2100 ? 1536 : 2048, CH = Math.round(CW / SA), K = CW / 1600;
+  const layers = [0, 1].map(() => {
+    const c = document.createElement('canvas'); c.width = CW; c.height = CH;
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+    tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    const x = { value: 1 }, y = { value: 0 }; // what shows: left of x, above y (0 to 1)
+    const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: true });
+    mat.onBeforeCompile = sh => { sh.uniforms.wipeX = x; sh.uniforms.wipeY = y;
+      sh.fragmentShader = 'uniform float wipeX, wipeY;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'if (vMapUv.y < wipeY || vMapUv.x > wipeX) discard;\n#include <map_fragment>'); };
+    const mesh = new THREE.Mesh(screenGeo, mat); mesh.visible = false; tablet.add(mesh);
+    return { c, g: c.getContext('2d'), tex, mat, mesh, x, y, at: -1 };
+  });
+  const screen = new THREE.Mesh(screenGeo, new THREE.MeshBasicMaterial({ visible: false })); // where the mouse meets the glass
   screen.position.z = D / 2 + 0.25;
   tablet.add(screen);
-  // The written page appears from the top down. Both pictures are on the graphics card already and
-  // only the edge between them moves: nothing is redrawn or sent to the card while the pen writes.
-  const edgeAt = { value: 1 }, writtenMat = new THREE.MeshBasicMaterial({ toneMapped: false });
-  writtenMat.onBeforeCompile = sh => { sh.uniforms.edgeAt = edgeAt;
-    sh.fragmentShader = 'uniform float edgeAt;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'if (vMapUv.y < edgeAt) discard;\n#include <map_fragment>'); };
-  const written = new THREE.Mesh(screenGeo, writtenMat);
-  written.position.z = D / 2 + 0.3; written.renderOrder = 1; written.visible = false; tablet.add(written);
-  function reveal(p, en) {
-    if (!writtenMat.map) { if (!en) return; const c = document.createElement('canvas'); c.width = CW; c.height = CH; c.getContext('2d').drawImage(en, 0, 0, CW, CH);
-      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = screenTex.anisotropy; t.onUpdate = () => { c.width = c.height = 1; t.onUpdate = null; };
-      writtenMat.map = t; writtenMat.needsUpdate = true; }
-    written.visible = p > .05 && p < .8 && !G.pdf;
-  }
   // (no extra glass layer over the screen: on dark pages its reflection showed as a light band,
   // and it fought the turning page for depth)
 
@@ -121,7 +117,7 @@ function start() {
   const pageCanvas = () => { const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * DH / 800); return c; };
   const frontC = pageCanvas(), backC = pageCanvas();
   const frontTex = new THREE.CanvasTexture(frontC), backTex = new THREE.CanvasTexture(backC);
-  [frontTex, backTex].forEach(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = screenTex.anisotropy; });
+  [frontTex, backTex].forEach(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; });
   backTex.wrapS = THREE.RepeatWrapping; backTex.repeat.x = -1; backTex.offset.x = 1; // read the back the right way round
   const leafMat = (map, side) => new THREE.MeshBasicMaterial({ map, side, vertexColors: true, toneMapped: false, transparent: true });
   const leafFront = new THREE.Mesh(leafGeo, leafMat(frontTex, THREE.FrontSide));
@@ -195,8 +191,7 @@ function start() {
   const userC = document.createElement('canvas'); userC.width = 1600; userC.height = Math.round(DH);
   const userCtx = userC.getContext('2d');
   const userPen = window.NotationInk ? new NotationInk.Pen(userCtx, { base: 5.5, color: () => rgba(lastC.ink || [27, 31, 36, 1]) }) : null;
-  let G = { night: 0, paper: 0, pdf: 0, lib: 0, priv: 0 }; // js/story.js: timed switches
-  const userO = () => 1 - G.pdf; // your ink stays with the page until it changes
+  let G = { night: 0, paper: 0 }; // js/story.js: timed switches
   let lastC = {};
 
   /* ---------- Drawing helpers ---------- */
@@ -205,26 +200,6 @@ function start() {
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const seg = (t, a, b) => clamp((t - a) / (b - a));
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  const NS = 'http://www.w3.org/2000/svg';
-  const probe = document.createElementNS(NS, 'svg');
-  probe.style.cssText = 'position:absolute;width:0;height:0;visibility:hidden';
-  document.body.appendChild(probe);
-  const pathCache = {};
-  const samples = d => {
-    if (pathCache[d]) return pathCache[d];
-    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); probe.appendChild(p);
-    const L = p.getTotalLength(), pts = [];
-    for (let i = 0; i <= 120; i++) { const q = p.getPointAtLength(L * i / 120); pts.push([q.x, q.y]); }
-    return (pathCache[d] = pts);
-  };
-  function stroke(d, t, color, width, alpha = 1) {
-    if (t <= 0) return;
-    const pts = samples(d), n = Math.max(1, Math.round(t * (pts.length - 1)));
-    g.save(); g.globalAlpha *= alpha; g.strokeStyle = color; g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
-    for (let i = 1; i <= n; i++) g.lineTo(pts[i][0], pts[i][1]);
-    g.stroke(); g.restore();
-  }
   const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
   const textLines = (c, arr, x, y0, C, size = 26, gap = 48) => {
     c.font = `400 ${size}px "Source Serif 4"`; c.fillStyle = rgba(C.ink, .86);
@@ -237,7 +212,7 @@ function start() {
     if (!src) return null;
     if (!imgs[src]) {
       const e = imgs[src] = { pic: null }, i = new Image();
-      const done = pic => { pic.naturalWidth || Object.assign(pic, { naturalWidth: pic.width, naturalHeight: pic.height }); e.pic = pic; dirty = ''; leafTheme = ''; S.refresh(); };
+      const done = pic => { pic.naturalWidth || Object.assign(pic, { naturalWidth: pic.width, naturalHeight: pic.height }); e.pic = pic; forget(); };
       i.onload = () => { if (!window.createImageBitmap) return done(i);
         const w = Math.min(CW, i.naturalWidth); createImageBitmap(i, { resizeWidth: w, resizeHeight: Math.round(w * i.naturalHeight / i.naturalWidth), resizeQuality: 'high' }).then(done, () => done(i)); };
       i.src = src;
@@ -251,77 +226,6 @@ function start() {
   // where the stylus tip is on the screen (1600 × DH space) and whether it is touching
   const tip = { x: 140, y: 170, down: false };
   const W8 = () => S.WRITE;
-  function drawNotes(C, w, shots, calm, userO) {
-    g.fillStyle = rgba(C.paper); g.fillRect(0, 0, 1600, DH);
-    const st = img(shots.write && shots.write.start), en = img(shots.write && shots.write.end);
-    if (st) {
-      cover(g, st);
-      // the written page shows from the top down as the stylus works its way along the lines
-      const k = seg(w, .05, .8), top = (shots.write.page || 0) * DH, edge = top + (DH - top) * k;
-      edgeAt.value = 1 - edge / DH;
-      if (en && k >= 1) cover(g, en); // finished: part of the picture, under the visitor's own ink
-      const rows = 9, r = k * rows;
-      tip.down = k > 0 && k < 1; tip.x = 120 + 1360 * (r % 1); tip.y = edge;
-      if (userO > 0) { g.save(); g.globalAlpha *= userO; g.drawImage(userC, 0, 0, 1600, DH); g.restore(); }
-      return;
-    }
-    standIn(g);
-    const WR = W8();
-    let tx = null, ty = null, down = false;
-    const at = (r, fx) => { const k = seg(w, r[0], r[1]); if (k > 0 && k < 1) { fx(k); down = true; } return k; };
-    g.strokeStyle = rgba(C.rule); g.lineWidth = 2;
-    for (let y = 214; y < 1000; y += 62) { g.beginPath(); g.moveTo(0, y); g.lineTo(1600, y); g.stroke(); }
-    g.strokeStyle = rgba(C.acc2, .3 * (1 - calm * .7)); g.beginPath(); g.moveTo(96, 0); g.lineTo(96, 1000); g.stroke();
-    const hl = at(WR.hl, k => { tx = 196 + 300 * k; ty = 612; });
-    if (hl) { g.fillStyle = rgba(C.hl, .85); rr(g, 196, 566, 300 * hl, 66, 10); g.fill(); }
-    g.fillStyle = rgba(C.ink);
-    T.noteLines.forEach(([t, x, y, s, wt], i) => {
-      g.font = `${wt || 500} ${s}px Caveat`;
-      const tw = g.measureText(t).width;
-      const k = at(WR.line(i), k => { tx = x + tw * k; ty = y - s * .28; });
-      if (!k) return;
-      g.save(); g.beginPath(); g.rect(x - 12, y - s, 12 + tw * k + (k >= 1 ? 40 : 0), s * 1.45); g.clip();
-      g.fillText(t, x, y); g.restore();
-    });
-    const pt = (d, k, ox = 0, oy = 0) => { const P = samples(d), q = P[Math.round(k * (P.length - 1))]; tx = q[0] + ox; ty = q[1] + oy; };
-    const UL = 'M184 650 C 270 704, 440 702, 530 636', AX = 'M0 0 V 300 H 450', CV = 'M4 290 C 90 280, 150 140, 230 80 S 370 34, 440 26';
-    stroke(UL, at(WR.ul, k => pt(UL, k)), rgba(C.acc), 5.5);
-    g.save(); g.translate(1010, 470);
-    stroke(AX, at(WR.ax, k => pt(AX, k, 1010, 470)), rgba(C.ink), 4, .55);
-    stroke(CV, at(WR.cv, k => pt(CV, k, 1010, 470)), rgba(C.ink), 6);
-    g.font = '500 44px Caveat'; g.fillStyle = rgba(C.acc, at(WR.cl, k => { tx = 1330 + 70 * k; ty = 548; })); g.fillText('S(t)', 320, 88);
-    g.font = '500 36px Caveat'; g.fillStyle = rgba(C.ink, at(WR.tl, k => { tx = 1400 + 60 * k; ty = 804; })); g.fillText('time', 390, 344);
-    g.restore();
-    if (tx != null) { tip.x = OX + tx * SL; tip.y = ty * SL; }
-    tip.down = down;
-    // your own writing, on top of the page (it is kept in screen space)
-    if (userO > 0) { g.save(); g.globalAlpha *= userO; g.drawImage(userC, -OX / SL, 0, 1600 / SL, DH / SL); g.restore(); }
-    // a soft shadow where the stylus hovers over the glass
-    if (stylus.visible) {
-      const lift = stylusLift;
-      const away = 1 - ease(seg(lastP, .835, .885)), near = ease(seg(lastP, -.1, .03));
-      g.save(); g.globalAlpha *= .16 * (1 - Math.min(1, lift / 40)) * away * near;
-      const tx = (tip.x - OX) / SL, ty = tip.y / SL;
-      const gr = g.createLinearGradient(tx, ty, tx - 150, ty + 210);
-      gr.addColorStop(0, 'rgba(0,0,0,.9)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      g.strokeStyle = gr; g.lineWidth = 16; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(tx - 6 - lift * .6, ty + 10 + lift * .8); g.lineTo(tx - 150, ty + 210); g.stroke(); g.restore();
-    }
-    // toolbar: steps aside when the page goes calm
-    if (calm >= 1) { g.restore(); return; }
-    g.save(); g.globalAlpha *= 1 - calm; g.translate(560, 34 - 26 * calm);
-    g.fillStyle = rgba(C.ink, .06); rr(g, 0, 0, 480, 66, 33); g.fill();
-    [[46, C.ink], [96, C.acc], [142, C.acc2]].forEach(([x, c]) => { g.fillStyle = rgba(c); g.beginPath(); g.arc(x, 33, 14, 0, 7); g.fill(); });
-    g.strokeStyle = rgba(C.acc); g.lineWidth = 3; g.beginPath(); g.arc(46, 33, 20, 0, 7); g.stroke();
-    g.fillStyle = rgba(C.ink, .2); g.fillRect(186, 22, 2, 22);
-    g.fillStyle = rgba(C.ink, .7); g.beginPath(); g.moveTo(222, 46); g.lineTo(246, 20); g.lineTo(255, 29); g.lineTo(231, 55); g.lineTo(222, 55); g.closePath(); g.fill();
-    g.fillStyle = rgba(C.hl); rr(g, 282, 21, 36, 24, 5); g.fill();
-    g.strokeStyle = rgba(C.ink, .6); g.setLineDash([6, 5]); g.beginPath(); g.ellipse(362, 33, 16, 12, 0, 0, 7); g.stroke(); g.setLineDash([]);
-    g.lineWidth = 3.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(410, 22); g.lineTo(442, 22); g.moveTo(410, 33); g.lineTo(442, 33); g.moveTo(410, 44); g.lineTo(430, 44); g.stroke();
-    g.restore();
-    g.restore();
-  }
-
   const folio = (c, C, n, x) => { c.font = '400 20px "Source Serif 4"'; c.fillStyle = rgba(C.ink, .5); c.fillText(n, x, 930); };
   const hand = (c, t, x, y, size, color, rot = 0) => { c.save(); c.translate(x, y); c.rotate(rot); c.font = `600 ${size}px Caveat`; c.fillStyle = color; c.fillText(t, 0, 0); c.restore(); };
   const ink = (c, d, color, w) => { c.save(); c.strokeStyle = color; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.stroke(new Path2D(d)); c.restore(); };
@@ -342,19 +246,9 @@ function start() {
     ink(c, 'M236 758 C 320 768, 440 752, 566 762', '#7A45B8', 3);
     folio(c, C, '45', 110);
   }
-  // pages 43 and 46: what lies either side while page 44 turns
-  function drawSpreadTwo(C, shots) {
-    const st = img(shots.book && shots.book.start), en = img(shots.book && shots.book.end);
-    if (st) { // real pages: the left of the first spread, and the right of the next, which the turning page uncovers
-      g.drawImage(st, 0, 0, st.naturalWidth / 2, st.naturalHeight, 0, 0, 800, DH); const r = en || st;
-      g.drawImage(r, r.naturalWidth / 2, 0, r.naturalWidth / 2, r.naturalHeight, 800, 0, 800, DH); return;
-    }
-    standIn(g);
-    g.strokeStyle = rgba(C.ink, .08); g.lineWidth = 2; g.beginPath(); g.moveTo(800, 40); g.lineTo(800, 960); g.stroke();
-    g.font = '400 20px "Source Serif 4"'; g.fillStyle = rgba(C.acc); g.letterSpacing = '3px'; g.fillText('CHAPTER FOUR', 110, 120); g.letterSpacing = '0px';
-    g.font = '600 54px "Source Serif 4"'; g.fillStyle = rgba(C.ink); g.fillText('The engine', 110, 190);
-    textLines(g, T.nextText, 110, 290, C); folio(g, C, '43', 110);
-    // the plate: heat falls from the boiler to the river, and some of it leaves as motion
+  // the plate on page 46: heat falls from the boiler to the river, and some of it leaves as motion
+  function drawPlate(g, C) {
+    g.save(); g.translate(-800, 0);
     const hot = g.createLinearGradient(0, 150, 0, 640); hot.addColorStop(0, '#E8623C'); hot.addColorStop(.5, '#D98A6A'); hot.addColorStop(1, '#3F78C9');
     g.fillStyle = 'rgba(232,98,60,.16)'; rr(g, 960, 110, 420, 92, 20); g.fill();
     g.fillStyle = 'rgba(63,120,201,.16)'; rr(g, 960, 612, 420, 92, 20); g.fill();
@@ -365,207 +259,141 @@ function start() {
     g.font = '600 30px "Source Serif 4"'; g.fillText('The boiler', 1170, 166); g.fillText('The river', 1170, 668);
     g.font = '400 24px "Source Serif 4"'; g.fillText('engine', 1170, 396); g.textAlign = 'left'; g.fillText('motion', 1386, 348);
     hand(g, 'HOT', 1398, 172, 44, '#D9483B', -.05); hand(g, 'cold', 1398, 676, 44, '#2B5FC4', -.05);
-    textLines(g, T.plateText, 890, 800, C); folio(g, C, '46', 1480);
+    textLines(g, T.plateText, 890, 800, C); folio(g, C, '46', 1440);
     g.restore();
   }
-
-  function drawPdf(C, p, shots, narrow) {
-    g.fillStyle = rgba(C.paper); g.fillRect(0, 0, 1600, DH);
-    const st = img(shots.read && shots.read.start), en = img(shots.read && shots.read.end);
-    if (st) {
-      // left half of the start spread; right half shows the next spread once the page has turned
-      g.drawImage(st, 0, 0, st.naturalWidth / 2, st.naturalHeight, 0, 0, 800, DH);
-      const right = en || st;
-      g.drawImage(right, right.naturalWidth / 2, 0, right.naturalWidth / 2, right.naturalHeight, 800, 0, 800, DH);
-      return;
+  const chapter = (g, C, over, title) => {
+    g.font = '400 20px "Source Serif 4"'; g.fillStyle = rgba(C.acc); g.letterSpacing = '3px'; g.fillText(over, 110, 120); g.letterSpacing = '0px';
+    g.font = '600 54px "Source Serif 4"'; g.fillStyle = rgba(C.ink); g.fillText(title, 110, 190);
+  };
+  // One page of the book, filling 800 × DH. Real pages (js/screens.js: read, then book) are used when given.
+  const REAL = { 41: ['read', 'start', 0], 42: ['read', 'start', 1], 43: ['read', 'end', 0], 44: ['read', 'end', 1], 45: ['book', 'end', 0], 46: ['book', 'end', 1] };
+  function drawPage(g, n, C, notes) {
+    g.save(); g.beginPath(); g.rect(0, 0, 800, DH); g.clip();
+    g.fillStyle = rgba(C.paper); g.fillRect(0, 0, 800, DH);
+    const [part, when, side] = REAL[n], pic = img(shotsNow[part] && shotsNow[part][when]);
+    if (pic) { g.drawImage(pic, side * pic.naturalWidth / 2, 0, pic.naturalWidth / 2, pic.naturalHeight, 0, 0, 800, DH); g.restore(); return; }
+    g.translate(-(800 * SL - 800) / 2, 0); g.scale(SL, SL);
+    if (n === 41) {
+      chapter(g, C, 'CHAPTER THREE', 'Heat and order');
+      if (notes) { g.fillStyle = rgba(C.hl); rr(g, 104, 362, 356, 40, 6); g.fill(); }
+      textLines(g, T.leftText, 110, 290, C); folio(g, C, '41', 110);
+      if (notes) { ink(g, 'M470 380 C 560 360, 600 300, 640 250', rgba(C.acc), 4); g.font = '500 46px Caveat'; g.fillStyle = rgba(C.acc); g.fillText('lecture 7!', 560, 228); }
     }
-    if (p >= 3.9) { drawSpreadTwo(C, shots); return; }
-    standIn(g);
-    g.strokeStyle = rgba(C.ink, .08); g.lineWidth = 2; g.beginPath(); g.moveTo(800, 40); g.lineTo(800, 960); g.stroke();
-    const hl = ease(seg(p, 2.25, 2.38));
-    if (hl) { g.fillStyle = rgba(C.hl); rr(g, 104, 362, 356 * hl, 40, 6); g.fill(); }
-    textLines(g, T.leftText, 110, 290, C);
-    textLines(g, T.underText, 890, 130, C);
-    g.font = '400 20px "Source Serif 4"'; g.fillStyle = rgba(C.acc); g.letterSpacing = '3px'; g.fillText('CHAPTER THREE', 110, 120); g.letterSpacing = '0px';
-    g.font = '600 54px "Source Serif 4"'; g.fillStyle = rgba(C.ink); g.fillText('Heat and order', 110, 190);
-    g.font = '400 20px "Source Serif 4"'; g.fillStyle = rgba(C.ink, .5); g.fillText('41', 110, 930); g.fillText('44', 1480, 930);
-    stroke('M470 380 C 560 360, 600 300, 640 250', ease(seg(p, 2.36, 2.46)), rgba(C.acc), 4);
-    g.font = '500 46px Caveat'; g.fillStyle = rgba(C.acc, seg(p, 2.42, 2.5)); g.fillText('lecture 7!', 560, 228);
-    // on wide screens the dictionary and translation cards float out beside the tablet instead
-    const d = 0;
-    if (d) {
-      g.save(); g.globalAlpha *= d; g.translate(0, (1 - d) * 16);
-      g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 40; g.shadowOffsetY = 14;
-      g.fillStyle = rgba(C.bg, .97); rr(g, 160, 430, 520, 190, 18); g.fill(); g.shadowColor = 'transparent';
-      g.font = '600 32px "Source Serif 4"'; g.fillStyle = rgba(C.ink); g.fillText('entropy', 194, 482);
-      g.font = '400 20px "Source Sans 3"'; g.fillStyle = rgba(C.ink, .55); g.fillText('noun', 326, 482);
-      g.font = '400 22px "Source Sans 3"'; g.fillStyle = rgba(C.ink, .8);
-      g.fillText('a measure of disorder: the number of ways', 194, 528); g.fillText('a system can be arranged unchanged.', 194, 560);
-      g.fillStyle = rgba(C.acc, .15); rr(g, 194, 580, 110, 28, 14); g.fill();
-      g.font = '600 17px "Source Sans 3"'; g.fillStyle = rgba(C.acc); g.fillText('Translate', 214, 600);
-      g.restore();
-    }
+    if (n === 42) { textLines(g, T.rightText, 90, 130, C); folio(g, C, '42', 680); }
+    if (n === 43) { chapter(g, C, 'CHAPTER FOUR', 'The engine'); textLines(g, T.nextText, 110, 290, C); folio(g, C, '43', 110); }
+    if (n === 44) { textLines(g, T.underText, 90, 130, C); folio(g, C, '44', 680); }
+    if (n === 45) drawOwn(g, C);
+    if (n === 46) drawPlate(g, C);
     g.restore();
   }
+  const spread = (a, b, theme, notes) => g => {
+    const C = themes[theme];
+    drawPage(g, a, C, notes); g.save(); g.translate(800, 0); drawPage(g, b, C); g.restore();
+    g.strokeStyle = rgba(C.ink, .08); g.lineWidth = 2; g.beginPath(); g.moveTo(800, 40); g.lineTo(800, DH - 40); g.stroke();
+  };
+  const shot = (part, when) => g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 1600, DH); cover(g, img(shotsNow[part] && shotsNow[part][when])); };
 
-  function drawLibrary(C, p, shots) {
-    const base = g.globalAlpha;
-    g.fillStyle = rgba(C.bg); g.fillRect(0, 0, 1600, DH);
-    const st = img(shots.library && shots.library.start), en = img(shots.library && shots.library.end);
-    if (st) {
-      cover(g, st); if (en) { g.globalAlpha = base * seg(p - 5.2, .3, .6); cover(g, en); g.globalAlpha = base; }
-      const pv = img(shots.private && shots.private.start); // the last chapter: a calm page
-      if (pv) { g.globalAlpha = base * G.priv; cover(g, pv); g.globalAlpha = base; }
-      return;
-    }
-    standIn(g);
-    g.fillStyle = rgba(C.surface); g.fillRect(0, 0, 360, 1000);
-    g.save(); g.translate(40, 80);
-    T.treeItems.forEach(([t, lvl, c], i) => {
-      if (!t) return;
-      const y = i * 64;
-      if (t === 'Coursework') { g.fillStyle = rgba(C.acc, .12); rr(g, -14, y - 38, 300, 54, 10); g.fill(); }
-      if (c) { g.fillStyle = col(c, C); g.globalAlpha = base * .8; rr(g, lvl * 22, y - 26, 26, 20, 4); g.fill(); g.globalAlpha = base; }
-      g.font = `${t === 'Coursework' ? 600 : 400} 24px "Source Sans 3"`;
-      g.fillStyle = rgba(C.ink, c || t === 'Home' ? 1 : .7);
-      g.fillText(t, lvl * 22 + (c ? 40 : 0), y);
-    });
-    g.restore();
-    g.font = '600 46px "Source Serif 4"'; g.fillStyle = rgba(C.ink); g.fillText('Coursework', 430, 120);
-    const off = seg(p, 5.4, 5.55);
-    if (off) { // Five · Yours: the internet goes away and nothing changes
-      g.save(); g.globalAlpha *= off;
-      g.fillStyle = rgba(C.surface); rr(g, 1300, 72, 250, 56, 28); g.fill();
-      g.strokeStyle = rgba(C.ink, .7); g.lineWidth = 3.5; g.lineCap = 'round';
-      [[18, 1.1], [11, 1.1], [4, 1.1]].forEach(([r]) => { g.beginPath(); g.arc(1336, 112, r, -2.4, -.75); g.stroke(); });
-      g.strokeStyle = rgba(C.acc2); g.beginPath(); g.moveTo(1318, 84); g.lineTo(1354, 118); g.stroke();
-      g.font = '600 22px "Source Sans 3"'; g.fillStyle = rgba(C.ink); g.fillText('Offline · all here', 1368, 108);
-      g.restore();
-    }
-    g.font = '400 20px "Source Sans 3"'; g.fillStyle = rgba(C.ink, .55); g.fillText('8 notebooks · edited today', 430, 160);
-    const o = clamp(p - 5.2, 0, 1);
-    T.kinds.forEach(([title, kind, cc], i) => {
-      const k = ease(seg(o, .02 + i * .045, .18 + i * .045));
-      if (!k) return;
-      const x = 430 + (i % 4) * 285, y = 210 + Math.floor(i / 4) * 390 + (1 - k) * 46;
-      g.save(); g.globalAlpha = base * k;
-      g.fillStyle = 'rgba(0,0,0,.08)'; rr(g, x + 4, y + 10, 230, 300, 4); g.fill();
-      g.fillStyle = cc ? col(cc, C) : rgba(C.paper); rr(g, x, y, 230, 300, 4); g.fill();
-      g.strokeStyle = rgba(C.rule); g.fillStyle = rgba(C.rule);
-      if (kind === 'ruled') { g.lineWidth = 2; for (let n = 1; n < 12; n++) { g.beginPath(); g.moveTo(x + 14, y + n * 24); g.lineTo(x + 216, y + n * 24); g.stroke(); } }
-      if (kind === 'grid') { g.lineWidth = 1.5; for (let n = 1; n < 13; n++) { g.beginPath(); g.moveTo(x, y + n * 23); g.lineTo(x + 230, y + n * 23); if (n < 10) { g.moveTo(x + n * 23, y); g.lineTo(x + n * 23, y + 300); } g.stroke(); } }
-      if (kind === 'dots') for (let a = 1; a < 10; a++) for (let b = 1; b < 13; b++) { g.beginPath(); g.arc(x + a * 23, y + b * 23, 2, 0, 7); g.fill(); }
-      if (kind === 'hand') {
-        g.font = '500 34px Caveat'; g.fillStyle = rgba(C.ink); g.fillText(i === 2 ? 'Week 9' : 'ideas', x + 22, y + 62);
-        g.save(); g.translate(x, y); g.globalAlpha *= .5; g.strokeStyle = rgba(C.ink); g.lineWidth = 3;
-        g.beginPath(); g.moveTo(24, 110); g.bezierCurveTo(64, 90, 104, 130, 144, 110); g.bezierCurveTo(184, 100, 204, 100, 224, 110);
-        g.moveTo(24, 150); g.bezierCurveTo(54, 140, 84, 160, 124, 150); g.stroke(); g.restore();
-      }
-      if (kind === 'solid') { g.font = '600 26px "Source Serif 4"'; g.fillStyle = '#fff'; g.fillText(title, x + 22, y + 260); }
-      if (i === 0 || i === 5) { g.fillStyle = rgba(C.acc2); g.beginPath(); g.arc(x + 206, y + 24, 10, 0, 7); g.fill(); }
-      g.font = '600 22px "Source Sans 3"'; g.fillStyle = rgba(C.ink); g.fillText(title, x, y + 342);
-      g.fillStyle = [rgba(C.acc), rgba(C.acc2), '#C9A227'][i % 3]; g.beginPath(); g.arc(x + 6, y + 368, 6, 0, 7); g.fill();
-      g.restore();
-    });
-    g.restore();
+  /* ---------- The pictures on the screen, in order ----------
+     from: where in the story (p) each is fully there. in: how it arrives over the one before:
+     'down' and 'across' follow the scroll from `starts`, 'fade' takes its own time, 'cut' is a swap
+     nobody sees (the turning page covers it). leaf: the page that turns meanwhile. */
+  const SCENES = [
+    { from: -9, in: 'cut', draw: shot('write', 'start') },
+    { from: .8, in: 'down', starts: .05, draw: g => { shot('write', 'end')(g); g.drawImage(userC, 0, 0, 1600, DH); } },
+    { from: 2.07, in: 'fade', draw: spread(41, 42, 'night') },
+    { from: 2.5, in: 'across', starts: 2.25, draw: spread(41, 42, 'night', true) },
+    { from: 2.55, in: 'cut', draw: spread(41, 44, 'night', true), leaf: 0 },
+    { from: 2.92, in: 'cut', draw: spread(43, 44, 'night') },
+    { from: 4.05, in: 'fade', draw: spread(43, 44, 'paper') },
+    { from: 4.3, in: 'cut', draw: spread(43, 46, 'paper'), leaf: 1 },
+    { from: 4.74, in: 'cut', draw: spread(45, 46, 'paper') },
+    { from: 5.05, in: 'fade', draw: shot('library', 'start') },
+    { from: 6.4, in: 'fade', draw: shot('private', 'start') },
+  ];
+  const LEAVES = [{ front: 42, back: 43, theme: 'night', a: 2.55, b: 2.92, corner: 0 }, { front: 44, back: 45, theme: 'paper', a: 4.3, b: 4.74, corner: 1 }];
+  const FADE_MS = 380;
+  let themes = {}, shotsNow = window.NOTATION_SCREENS || {}, now = -1, low = layers[0], fadeFrom = 0, ahead = 0, going = 1, leafNow = -1;
+  function paint(l, i) {
+    l.at = i; l.g.setTransform(K, 0, 0, K, 0, 0); l.g.globalAlpha = 1; SCENES[i].draw(l.g);
+    l.tex.needsUpdate = true; renderer.initTexture(l.tex); // sent to the graphics card now, not when it is first seen
   }
-
-  function drawToast(C, t) {
-    if (!t) return;
-    const label = 'Saved on this tablet';
-    g.save(); g.globalAlpha = t;
-    g.font = '600 30px "Source Sans 3"';
-    const w = g.measureText(label).width + 110, x = 800 - w / 2, y = DH - 60 - 84 * ease(t);
-    g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 40; g.shadowOffsetY = 12;
-    g.fillStyle = rgba(C.bg, .94); rr(g, x, y - 46, w, 76, 38); g.fill(); g.shadowColor = 'transparent';
-    g.strokeStyle = rgba(C.acc); g.lineWidth = 4; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath(); g.moveTo(x + 34, y - 8); g.lineTo(x + 44, y + 2); g.lineTo(x + 62, y - 20); g.stroke();
-    g.fillStyle = rgba(C.text); g.fillText(label, x + 80, y + 2);
-    g.restore();
-  }
-
-  function drawLeaves(C, shots, two) {
-    const from = two ? shots.book : shots.read, st = img(from && from.start), en = img(from && from.end);
-    for (const [c, isBack] of [[frontC, false], [backC, true]]) {
-      const x = c.getContext('2d');
-      x.setTransform(1, 0, 0, 1, 0, 0); x.scale(1024 / 800, c.height / DH);
-      x.fillStyle = rgba(C.paper); x.fillRect(0, 0, 800, DH);
-      const shot = isBack ? en : st;
-      if (shot) { x.drawImage(shot, isBack ? 0 : shot.naturalWidth / 2, 0, shot.naturalWidth / 2, shot.naturalHeight, 0, 0, 800, DH); continue; }
-      x.translate(-(800 * SL - 800) / 2, 0); x.scale(SL, SL); // the drawn page covers the taller leaf
-      if (two) {
-        if (isBack) drawOwn(x, C); else { textLines(x, T.underText, 90, 130, C); folio(x, C, '44', 680); }
-      } else if (!isBack) {
-        textLines(x, T.rightText, 90, 130, C);
-        x.font = '400 20px "Source Serif 4"'; x.fillStyle = rgba(C.ink, .5); x.fillText('42', 680, 930);
-      } else {
-        x.font = '400 20px "Source Serif 4"'; x.fillStyle = rgba(C.acc); x.letterSpacing = '3px'; x.fillText('CHAPTER FOUR', 110, 120); x.letterSpacing = '0px';
-        x.font = '600 54px "Source Serif 4"'; x.fillStyle = rgba(C.ink); x.fillText('The engine', 110, 190);
-        textLines(x, T.nextText, 110, 290, C);
-        x.font = '400 20px "Source Serif 4"'; x.fillStyle = rgba(C.ink, .5); x.fillText('43', 110, 930);
-      }
+  const other = l => layers[0] === l ? layers[1] : layers[0];
+  function paintLeaf(k) {
+    if (leafNow === k) return; leafNow = k; bent = -1;
+    for (const [c, tex, n] of [[frontC, frontTex, LEAVES[k].front], [backC, backTex, LEAVES[k].back]]) {
+      const x = c.getContext('2d'); x.setTransform(c.width / 800, 0, 0, c.height / DH, 0, 0);
+      drawPage(x, n, themes[LEAVES[k].theme]); tex.needsUpdate = true; renderer.initTexture(tex);
     }
-    frontTex.needsUpdate = true; backTex.needsUpdate = true;
+  }
+  // a picture or a font has arrived: paint again what used it
+  function forget() { layers.forEach(l => { l.at = -1; }); leafNow = -1; now = -1; S.refresh(); }
+  // the next picture is painted in the pause after one has settled, one job at a time
+  function prepare() {
+    clearTimeout(ahead);
+    ahead = setTimeout(() => {
+      if (fadeFrom || now < 0) return;
+      const n = now + going, k = now >= 2 && now <= 4 ? 0 : now >= 5 && now <= 8 ? 1 : -1;
+      if (SCENES[n] && other(low).at !== n && !other(low).mesh.visible) { paint(other(low), n); prepare(); }
+      else if (k >= 0 && leafNow !== k) paintLeaf(k);
+    }, 40);
+  }
+  function screenAt(p) {
+    let i = 0; while (i < SCENES.length - 1 && p >= SCENES[i + 1].from) i++;
+    if (i !== now) {
+      const first = now < 0, was = now; going = i >= was ? 1 : -1;
+      const a = Math.min(i, was), b = Math.max(i, was), fade = !first && SCENES.slice(a + 1, b + 1).some(s => s.in === 'fade');
+      let up = other(low); fadeFrom = 0;
+      if (low.at === i) up = low; else if (up.at !== i) paint(up, i);
+      if (fade && up !== low) fadeFrom = performance.now(); else low = up;
+      now = i; prepare();
+    }
+    const up = other(low);
+    let show = false; up.x.value = 1; up.y.value = 0; up.mat.opacity = 1;
+    if (fadeFrom) {
+      const t = (performance.now() - fadeFrom) / FADE_MS;
+      if (t >= 1) { low = up; fadeFrom = 0; prepare(); requestAnimationFrame(() => S.refresh()); show = null; }
+      else { show = true; up.mat.opacity = t * t * (3 - 2 * t); requestAnimationFrame(() => S.refresh()); }
+    }
+    const n = SCENES[i + 1];
+    if (!fadeFrom && show === false && n && n.starts != null && p > n.starts) {
+      const k = seg(p, n.starts, n.from); if (up.at !== i + 1) paint(up, i + 1);
+      show = true;
+      if (n.in === 'down') { const top = (shotsNow.write.page || 0) * DH; up.y.value = 1 - (top + (DH - top) * k) / DH; } else up.x.value = .04 + .47 * k;
+    }
+    for (const l of layers) {
+      const top = l !== low; l.mesh.visible = !top || show === true; l.mesh.renderOrder = top ? 2 : 1; l.mesh.position.z = D / 2 + (top ? .3 : .25);
+      if (!top) { l.mat.opacity = 1; l.x.value = 1; l.y.value = 0; }
+    }
+    // the turning page
+    const k = SCENES[i].leaf; leaf.visible = k != null;
+    if (k != null) {
+      paintLeaf(k); const L = LEAVES[k], t = ease(seg(p, L.a, L.b));
+      if (t !== bent) { bent = t; bendLeaf(t, L.corner); }
+      cast(t, 1);
+    } else castMesh.visible = false;
   }
 
-  /* ---------- Screen recordings of the real app ---------- */
-  // Each chapter's clip plays once when you scroll into it and rests on its last frame.
-  // Scrolling back into a chapter shows its last frame without replaying it. A clip fades in
-  // over the one before. The screen is redrawn only when the video has a new frame.
-  const CLIP_AT = [['write', -.1], ['calm', 1.25], ['read', 2.05], ['ask', 3.25], ['library', 5.05], ['paper', 6.25]];
-  const clips = {};
-  let clipNow = null, clipFrame = 0, clipP = -9;
-  const hasClips = shots => !!(shots.clips && CLIP_AT.some(([n]) => shots.clips[n]));
-  const clipIndex = (p, shots) => CLIP_AT.reduce((i, [n, at], k) => p >= at && shots.clips[n] ? k : i, -1);
-  function clip(name, shots) {
-    const base = shots.clips[name];
-    if (!base) return null;
-    if (!clips[name]) {
-      const v = document.createElement('video');
-      v.muted = true; v.playsInline = true; v.preload = 'auto';
-      v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-      v.src = base + '.mp4';
-      const c = clips[name] = { v, base, back: false };
-      const tick = () => { clipFrame++; dirty = ''; S.refresh(); if (!v.paused && !v.ended) next(); };
-      const next = () => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
-      v.addEventListener('play', next);
-      v.addEventListener('loadeddata', () => { if (clipNow === name) { dirty = ''; S.refresh(); } });
+  /* ---------- "Saved on this tablet" slides up from the foot of the screen ---------- */
+  const toastC = document.createElement('canvas'); toastC.width = 640; toastC.height = 160;
+  const toastTex = new THREE.CanvasTexture(toastC); toastTex.colorSpace = THREE.SRGBColorSpace;
+  const toastMesh = new THREE.Mesh(new THREE.PlaneGeometry(640 / 1600 * SW, 160 / 1600 * SW), new THREE.MeshBasicMaterial({ map: toastTex, transparent: true, depthWrite: false, toneMapped: false }));
+  toastMesh.renderOrder = 3; toastMesh.visible = false; tablet.add(toastMesh);
+  let toastFor = null;
+  function toastAt(p, C, theme) {
+    const t = ease(seg(p, 5.55, 5.75)); toastMesh.visible = t > 0; if (!t) return;
+    if (toastFor !== theme) {
+      toastFor = theme; const g = toastC.getContext('2d'), label = 'Saved on this tablet';
+      g.clearRect(0, 0, 640, 160); g.font = '600 30px "Source Sans 3"';
+      const w = g.measureText(label).width + 110, x = 320 - w / 2, y = 80;
+      g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 30; g.shadowOffsetY = 8;
+      g.fillStyle = rgba(C.bg, .96); rr(g, x, y - 38, w, 76, 38); g.fill(); g.shadowColor = 'transparent';
+      g.strokeStyle = rgba(C.acc); g.lineWidth = 4; g.lineCap = g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(x + 34, y); g.lineTo(x + 44, y + 10); g.lineTo(x + 62, y - 12); g.stroke();
+      g.fillStyle = rgba(C.text); g.fillText(label, x + 80, y + 10); toastTex.needsUpdate = true;
     }
-    return clips[name];
-  }
-  function updateClips(p, shots) {
-    const i = clipIndex(p, shots), name = i >= 0 ? CLIP_AT[i][0] : null;
-    if (name !== clipNow) {
-      const forward = p >= clipP;
-      for (const k in clips) if (k !== name) clips[k].v.pause();
-      clipNow = name;
-      if (name) {
-        const c = clip(name, shots);
-        c.back = !forward;
-        if (forward) { c.v.currentTime = 0; c.v.play().catch(() => { c.back = true; dirty = ''; S.refresh(); }); }
-        const nx = CLIP_AT.slice(i + 1).find(([n]) => shots.clips[n]); // fetch the next chapter's clip meanwhile
-        if (nx) clip(nx[0], shots);
-      }
-    }
-    clipP = p;
-  }
-  function drawClips(C, p, shots) {
-    g.fillStyle = rgba(C.paper); g.fillRect(0, 0, 1600, DH);
-    const i = clipIndex(p, shots);
-    if (i < 0) { // before the first chapter: its first frame
-      const first = CLIP_AT.find(([n]) => shots.clips[n]);
-      cover(g, img(shots.clips[first[0]] + '-first.jpg'));
-      return;
-    }
-    const [name, at] = CLIP_AT[i], f = ease(seg(p, at, at + .15));
-    const prev = CLIP_AT.slice(0, i).reverse().find(([n]) => shots.clips[n]);
-    if (prev && f < 1) cover(g, img(shots.clips[prev[0]] + '-last.jpg'));
-    const c = clips[name];
-    const src = c.back ? img(c.base + '-last.jpg') : c.v.readyState >= 2 ? c.v : img(c.base + '-first.jpg');
-    if (src) { g.save(); g.globalAlpha = prev ? f : 1; cover(g, src); g.restore(); }
-    // your own writing stays on the first page
-    const uo = name === 'write' ? userO(p) : 0;
-    if (uo > 0) { g.save(); g.globalAlpha *= uo; g.drawImage(userC, 0, 0, 1600, DH); g.restore(); }
+    toastMesh.material.opacity = t;
+    toastMesh.position.set(0, (.5 - (DH - 68 - 84 * t) / DH) * SH, D / 2 + .6);
   }
 
   /* ---------- Theme for the body ---------- */
@@ -582,7 +410,7 @@ function start() {
   const shown = { x: 140, y: 170 };
   function placeStylus(p) {
     const inn = ease(seg(p, -.25, .03)), out = ease(seg(p, .835, .885));
-    stylus.visible = inn > 0 && out < 1 && !S.reduce.matches && !clipsOn; // the recordings show the real ink
+    stylus.visible = inn > 0 && out < 1 && !S.reduce.matches;
     if (!stylus.visible) return;
     const f = tip.down ? 1 : .35; // touching: exactly on the line; between strokes: glides to the next
     shown.x += (tip.x - shown.x) * f; shown.y += (tip.y - shown.y) * f;
@@ -595,7 +423,7 @@ function start() {
   }
 
   /* ---------- Write on the tablet yourself (mouse or pen) ---------- */
-  let lastP = -9, drawing = false, clipsOn = false;
+  let lastP = -9, drawing = false;
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), stageEl = document.querySelector('.stage');
   const canWrite = () => lastP > .84 && lastP < 1.02 && userPen;
   const hit = e => {
@@ -605,7 +433,7 @@ function start() {
     const h = ray.intersectObject(screen, false)[0];
     return h && h.uv ? [h.uv.x * 1600, (1 - h.uv.y) * DH] : null;
   };
-  const redraw = () => { dirty = ''; S.refresh(); };
+  const redraw = () => { const l = layers.find(l => l.at === 1); if (l) paint(l, 1); S.refresh(); };
   addEventListener('pointerdown', e => {
     if (e.pointerType === 'touch' || e.button > 0 || !canWrite()) return;
     const h = hit(e); if (!h) return;
@@ -622,21 +450,8 @@ function start() {
   });
   addEventListener('pointerup', () => { if (drawing) { drawing = false; userPen.up(); redraw(); } });
 
-  /* ---------- When the screen's picture changes ---------- */
-  // p ranges in which something on the screen moves; outside them the picture is fixed
-  const ACTIVE_DRAWN = [[-.15, 2.52], [3.3, 3.45], [3.88, 4.28], [4.93, 5.86], [6.28, 6.52]];
-  const ACTIVE_SHOTS = [[.8, .8001], [1.93, 2.52], [3.3, 3.45], [3.88, 4.28], [4.93, 5.86], [6.28, 6.52]];
-  function screenKey(p, shots) {
-    const R = shots.write && shots.write.start ? ACTIVE_SHOTS : ACTIVE_DRAWN;
-    for (let i = 0; i < R.length; i++) {
-      if (p < R[i][0]) return 'g' + i;
-      if (p <= R[i][1]) return p.toFixed(4);
-    }
-    return 'g' + R.length;
-  }
-
   /* ---------- Update from the story ---------- */
-  let size = '', dirty = '', leafTheme = '', bent = -1;
+  let size = '', bent = -1;
   // fetch every chapter's picture soon after the page settles, before the reader gets there
   const early = () => Object.values(window.NOTATION_SCREENS || {}).forEach(o => ['start', 'end'].forEach(k => o && typeof o[k] === 'string' && img(o[k])));
   setTimeout(() => window.requestIdleCallback ? requestIdleCallback(early, { timeout: 2000 }) : early(), 1200);
@@ -671,10 +486,11 @@ function start() {
   // the graphics card can take the picture away (a sleeping laptop, a busy phone): carry on without it
   canvas.addEventListener('webglcontextlost', () => { settled = true; if (window.Tablet3D) lite(); });
   window.Tablet3D = {
-    drawn: { screen: scr, back: backC }, // tools/book_pages.mjs saves these for the version without 3D
+    // one page as a picture (tools/book_pages.mjs saves two for the version without 3D)
+    page: n => { const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * DH / 800); const x = c.getContext('2d'); x.scale(1024 / 800, 1024 / 800); drawPage(x, n, themes.paper); return c.toDataURL('image/webp', .86); },
     update(st) {
       watch(); if (!window.Tablet3D) return;
-      const { p, q, colors: C, vw, vh, shots } = st; G = st.gates;
+      const { p, q, colors: C, vw, vh, shots } = st; G = st.gates; themes = st.themes; shotsNow = shots;
       if (!C.paper) return;
       lastC = C; lastP = p;
       const sz = vw + 'x' + vh;
@@ -698,50 +514,11 @@ function start() {
       tablet.scale.setScalar(q.s);
       tint(p, C);
 
-      // screen texture, redrawn only when something on it changed
-      // Redraw (and re-upload) the screen only while its picture changes. Uploading a 2048-wide
-      // texture on every scroll frame was the main cost on tablets; between these ranges the
-      // screen is still and only the tablet's pose moves.
-      clipsOn = hasClips(shots);
-      if (clipsOn) updateClips(p, shots);
-      const fading = clipsOn && CLIP_AT.some(([, at]) => p >= at && p <= at + .15);
-      const pdfO = G.pdf * (1 - G.lib);
-      const key = clipsOn ? 'c' + clipNow + clipFrame + (fading ? p.toFixed(4) : '') + st.theme : screenKey(p, shots) + st.theme + [G.pdf, G.lib, G.priv].map(v => v.toFixed(2));
-      if (key !== dirty) {
-        dirty = key;
-        g.setTransform(K, 0, 0, K, 0, 0);
-        g.globalAlpha = 1;
-        if (clipsOn) { // the real app, recorded: its own page turn, no drawn extras
-          drawClips(C, p, shots);
-          screenTex.needsUpdate = true;
-          leaf.visible = false;
-        } else {
-        const notesO = 1 - G.pdf, libO = G.lib;
-        g.globalAlpha = 1;
-        if (notesO > 0) drawNotes(C, clamp(p, 0, 1), shots, S.calmAt(p), userO(p));
-        if (pdfO > 0) { g.globalAlpha = pdfO; drawPdf(C, p, shots, vw <= 860); g.globalAlpha = 1; }
-        if (libO > 0) { g.globalAlpha = libO; drawLibrary(C, p, shots); g.globalAlpha = 1; }
-        drawToast(C, ease(seg(p, 5.55, 5.75)));
-        screenTex.needsUpdate = true;
-
-        }
-      }
-      // the turning page moves on its own, over a still screen (so nothing is redrawn while it turns)
-      if (!clipsOn) {
-        const two = p >= 3.9;
-        const lt = st.theme + (img((two ? shots.book : shots.read) && (two ? shots.book : shots.read).start) ? 'i' : '') + (two ? 2 : 1);
-        if (pdfO > 0 && lt !== leafTheme) { leafTheme = lt; drawLeaves(C, shots, two); }
-        const turn = two ? ease(seg(p, 4.3, 4.74)) : ease(seg(p, 2.55, 2.92));
-        const bk = turn + (two ? 10 : 0);
-        if (bk !== bent) { bent = bk; bendLeaf(turn, two ? 1 : 0); }
-        leaf.visible = pdfO > 0.001;
-        leafFront.material.opacity = leafBack.material.opacity = pdfO;
-        cast(turn, pdfO);
-      }
-      if (shots.write && shots.write.start) { // where the pen is, without redrawing the screen
-        const w = clamp(p), k = seg(w, .05, .8), top = (shots.write.page || 0) * DH, r = k * 9;
-        tip.down = k > 0 && k < 1; tip.x = 120 + 1360 * (r % 1); tip.y = top + (DH - top) * k; edgeAt.value = 1 - tip.y / DH;
-        reveal(p, img(shots.write.end));
+      screenAt(p);
+      toastAt(p, C, st.theme);
+      { // where the pen is
+        const k = seg(p, .05, .8), top = ((shots.write || {}).page || 0) * DH, r = k * 9;
+        tip.down = k > 0 && k < 1; tip.x = 120 + 1360 * (r % 1); tip.y = top + (DH - top) * k;
       }
       placeStylus(p);
       renderer.render(scene, camera);
@@ -749,7 +526,7 @@ function start() {
   };
   document.documentElement.classList.add('gl3d');
   const fontsReady = document.fonts ? Promise.all(['500 40px Caveat', '400 26px "Source Serif 4"', '600 26px "Source Serif 4"', '400 20px "Source Sans 3"', '600 20px "Source Sans 3"'].map(f => document.fonts.load(f))) : Promise.resolve();
-  fontsReady.then(() => { dirty = ''; leafTheme = ''; S.refresh(); });
+  fontsReady.then(() => { toastFor = null; forget(); });
   S.refresh();
   S.reduce.addEventListener && S.reduce.addEventListener('change', () => location.reload());
 }

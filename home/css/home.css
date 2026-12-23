@@ -10,6 +10,8 @@
   background:radial-gradient(closest-side,var(--glow) 0%,color-mix(in srgb,var(--glow) 72%,transparent) 22%,color-mix(in srgb,var(--glow) 42%,transparent) 45%,color-mix(in srgb,var(--glow) 16%,transparent) 70%,transparent 100%)}
 .backdrop .glow.two{top:auto;left:auto;right:-45%;bottom:-65%;opacity:.55}
 
+.backdrop .wash{position:absolute;inset:0;opacity:0;will-change:opacity}
+
 /* Intro (hero) */
 .intro{position:absolute;left:0;right:0;top:0;padding:clamp(96px,14vh,150px) 20px 0;text-align:center;z-index:5;will-change:transform,opacity}
 .intro h1{font:600 calc(clamp(42px,7vw,96px) * var(--k,1))/1 var(--sans);letter-spacing:-.035em;margin:20px auto 18px;max-width:14ch}
