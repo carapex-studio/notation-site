@@ -54,6 +54,7 @@
   let lastTheme = '';
   const colors = {}; // current theme colours as [r,g,b,a], shared with the 3D tablet
   function setTheme(a, b, t) {
+    t = Math.round(t * 10) / 10; // ten steps are enough for a .4 s fade; each one restyles the whole page
     const key = (a === b ? 'x' : t.toFixed(3)) + a.name + '|' + b.name;
     if (key === lastTheme) return;
     lastTheme = key;
@@ -570,8 +571,8 @@
 
   // Smoothing: the drawn state glides after the scroll position (time constant TAU),
   // so a fast flick or a notchy wheel still plays as one even move.
-  const TAU = 150;
-  const MOVE_MS = 1100; // the least time a chapter's move takes on screen
+  const TAU = 70;
+  const MOVE_MS = 480; // the least time a chapter's move takes on screen
   const pAt = m => { m = clamp(m, 0, MOVES.length - 1); const k = Math.min(MOVES.length - 2, Math.floor(m)); return MOVES[k] + (MOVES[k + 1] - MOVES[k]) * (m - k); };
   let cur = null, raf = 0, lastT = 0, vel = 0;
   function tick(t) {
@@ -584,7 +585,7 @@
       // Far behind (a click on the rail, the End key), it plays faster to catch up.
       const m = movesAt(cur), gap = movesAt(tgt) - m, top = Math.max(1, Math.abs(gap) / 1.5) / MOVE_MS;
       const want = Math.sign(gap) * Math.min(top, Math.abs(gap) / TAU);
-      vel += (want - vel) * (1 - Math.exp(-dt / 90));
+      vel += (want - vel) * (1 - Math.exp(-dt / 35));
       const step = vel * dt;
       if (Math.abs(gap) < 4e-4 || (step * gap > 0 && Math.abs(step) >= Math.abs(gap))) { cur = tgt; vel = 0; }
       else cur = pAt(m + step);

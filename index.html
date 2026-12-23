@@ -24,8 +24,8 @@ if(q.get('rich')!=='1'&&(q.has('light')||q.get('rich')==='0'||slow||c.saveData||
 <link rel="apple-touch-icon" href="assets/img/icon-512.png">
 <link rel="preload" href="assets/fonts/SourceSans3-SemiBold.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="assets/fonts/Caveat.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="home/css/site.css?v=192dfa8">
-<link rel="stylesheet" href="home/css/home.css?v=192dfa8">
+<link rel="stylesheet" href="home/css/site.css?v=3e08e00">
+<link rel="stylesheet" href="home/css/home.css?v=3e08e00">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -39,7 +39,7 @@ if(q.get('rich')!=='1'&&(q.has('light')||q.get('rich')==='0'||slow||c.saveData||
       <li><a href="updates/">Updates</a></li>
       <li><a href="support/">Support</a></li>
       <li><a href="privacy/">Privacy</a></li>
-      <li><a class="get" href="download/">Join the beta</a></li>
+      <li><a class="get" href="#product">Product</a></li>
     </ul>
   </div>
 </header>
@@ -47,7 +47,7 @@ if(q.get('rich')!=='1'&&(q.has('light')||q.get('rich')==='0'||slow||c.saveData||
 <main id="main">
 <section class="story" id="story" aria-label="What Notation believes">
   <div class="stage">
-    <div class="backdrop" aria-hidden="true"><div class="ruled"></div><div class="glow"></div><div class="glow two"></div><div class="grain"></div></div>
+    <div class="backdrop" aria-hidden="true"><div class="ruled"></div><div class="glow"></div><div class="glow two"></div></div>
 
     <!-- the hero is paper: press and write anywhere (mouse or pen); the ink dries away -->
     <canvas class="hero-ink" id="hero-ink" aria-hidden="true"></canvas>
@@ -60,7 +60,7 @@ if(q.get('rich')!=='1'&&(q.has('light')||q.get('rich')==='0'||slow||c.saveData||
       <h1>Ink that keeps up with <em>your pen.</em></h1>
       <p>Notation is a notebook built on a few beliefs about writing by hand. Scroll to read them, or simply write.</p>
       <div class="ctas">
-        <a class="btn btn-solid" href="download/">Join the beta</a>
+        <a class="btn btn-solid" href="#product">See the product</a>
         <a class="btn btn-soft" href="#write">Read the beliefs</a>
       </div>
       <button class="play-motion" id="play-motion" type="button" hidden>Animations are off on this device. Play them here</button>
@@ -229,6 +229,27 @@ if(q.get('rich')!=='1'&&(q.has('light')||q.get('rich')==='0'||slow||c.saveData||
   </div>
 </section>
 
+<section class="section product" id="product">
+  <div class="wrap">
+    <div class="product-text rise">
+      <span class="kicker">Product</span>
+      <h2>Notation</h2>
+      <p>A notebook for writing by hand on an Android tablet. Write on blank pages and on your PDFs, read your books with a dictionary at hand, and keep every subject in its own folder.</p>
+      <ul>
+        <li><b>Android 8 or later</b>Made for tablets; phones can install it</li>
+        <li><b>Your stylus, or a finger</b>Pressure and tilt where the stylus has them</li>
+        <li><b>No account, no ads</b>Your notes stay on your device unless you back them up or share them</li>
+        <li><b>Free during the beta</b>A closed beta on Google Play</li>
+      </ul>
+      <div class="ctas">
+        <a class="btn btn-solid" href="download/"><svg><use href="assets/img/sprite.svg#i-play"/></svg>Join the beta</a>
+        <a class="btn btn-soft" href="updates/">What's in it</a>
+      </div>
+    </div>
+    <img class="product-shot rise" src="home/assets/screens/library.webp" width="2400" height="1698" loading="lazy" decoding="async" alt="Notation's library: folders for school, home and ideas, and notebooks with their own covers">
+  </div>
+</section>
+
 <section class="closing" id="get">
   <div class="wrap">
     <h2 class="rise">Write the <em>first line.</em></h2>
@@ -242,9 +263,9 @@ if(q.get('rich')!=='1'&&(q.has('light')||q.get('rich')==='0'||slow||c.saveData||
       <span class="ask"><svg aria-hidden="true"><use href="assets/img/sprite.svg#i-pen"/></svg>Your turn. The paper is yours.</span>
       <span class="yours">That's your first line. <button id="sheet-clear" type="button">Start over</button></span>
     </div>
-    <p class="rise">Notation is in a closed beta on Google Play. Join, and the next line is yours to write on your own tablet.</p>
+    <p class="rise">The next line is yours to write on your own tablet.</p>
     <div class="ctas rise">
-      <a class="btn btn-solid" href="download/"><svg><use href="assets/img/sprite.svg#i-play"/></svg>Join the beta</a>
+      <a class="btn btn-solid" href="#product">See the product</a>
       <a class="btn btn-soft" href="updates/">What's in it</a>
     </div>
   </div>
@@ -259,18 +280,18 @@ if(q.get('rich')!=='1'&&(q.has('light')||q.get('rich')==='0'||slow||c.saveData||
       <small>Notes, Docs &amp; PDF for Android tablets. © 2026 Carapex.</small>
     </div>
     <nav aria-label="Footer">
-      <a href="updates/">Updates</a><a href="download/">Join the beta</a><a href="support/">Support</a><a href="privacy/">Privacy policy</a><a href="licences/">Font licences</a>
+      <a href="updates/">Updates</a><a href="#product">Product</a><a href="support/">Support</a><a href="privacy/">Privacy policy</a><a href="licences/">Font licences</a>
     </nav>
   </div>
 </footer>
 
-<script src="home/js/site.js?v=192dfa8" defer></script>
-<script src="home/js/ink.js?v=192dfa8" defer></script>
-<script src="home/js/screens.js?v=192dfa8" defer></script>
-<script src="home/js/story.js?v=192dfa8" defer></script>
-<script src="home/js/signature.js?v=192dfa8" defer></script>
-<script src="home/js/line.js?v=192dfa8" defer></script>
+<script src="home/js/site.js?v=3e08e00" defer></script>
+<script src="home/js/ink.js?v=3e08e00" defer></script>
+<script src="home/js/screens.js?v=3e08e00" defer></script>
+<script src="home/js/story.js?v=3e08e00" defer></script>
+<script src="home/js/signature.js?v=3e08e00" defer></script>
+<script src="home/js/line.js?v=3e08e00" defer></script>
 <script type="importmap">{"imports":{"three":"./home/vendor/three/three.module.min.js"}}</script>
-<script type="module">if (!document.documentElement.classList.contains('lite')) import('./home/js/tablet3d.js?v=192dfa8').catch(() => {});</script>
+<script type="module">if (!document.documentElement.classList.contains('lite')) import('./home/js/tablet3d.js?v=3e08e00').catch(() => {});</script>
 </body>
 </html>

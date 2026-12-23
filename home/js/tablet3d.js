@@ -18,12 +18,12 @@ function start() {
   if (!renderer.getContext()) return S.lite();
 
   const weak = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2); // iPhones report 4 and are fast
-  const maxDpr = weak ? 1.25 : 2;
+  const maxDpr = weak ? 1.25 : 1.75;
   // Pixel budget: the 3D layer covers the whole window, so on a big high-density tablet a full
   // device-pixel canvas is millions of pixels shaded every frame. Touch screens get a smaller
   // budget (the tablet's edges stay sharp enough; scrolling stays smooth).
   const coarse = matchMedia('(pointer: coarse)').matches;
-  const BUDGET = coarse ? 2.6e6 : 4.2e6;
+  const BUDGET = coarse ? 1.8e6 : 2.6e6;
   let quality = 1; // lowered while scrolling if frames come slowly (see watch)
   const ratioFor = (w, h) => Math.max(1, Math.min(devicePixelRatio || 1, maxDpr, Math.sqrt(BUDGET / (w * h)))) * quality;
   renderer.setPixelRatio(ratioFor(innerWidth, innerHeight));
@@ -67,8 +67,8 @@ function start() {
     depth: D - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 5, curveSegments: 20,
   });
   bodyGeo.translate(0, 0, -D / 2 + bevel);
-  const glassMat = new THREE.MeshPhysicalMaterial({ polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4, color: 0x111316, roughness: 0.3, metalness: 0, clearcoat: 0.2, clearcoatRoughness: 0.15, envMap: envTex, envMapIntensity: 0.05, specularIntensity: 0.25 });
-  const metalMat = new THREE.MeshPhysicalMaterial({ color: 0xb9c0c8, roughness: 0.3, metalness: 0.92, clearcoat: 0.4, envMap: envTex, envMapIntensity: 1 });
+  const glassMat = new THREE.MeshStandardMaterial({ polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4, color: 0x111316, roughness: 0.3, metalness: 0, envMap: envTex, envMapIntensity: 0.05 });
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0xb9c0c8, roughness: 0.3, metalness: 0.92, envMap: envTex, envMapIntensity: 1 });
   const body = new THREE.Mesh(bodyGeo, [glassMat, metalMat]);
   tablet.add(body);
 
@@ -86,7 +86,8 @@ function start() {
   // stand-ins' "slice". Screenshots fill the whole space.
   const DH = 1600 / SA, SL = DH / 1000, OX = -(1600 * SL - 1600) / 2;
   const standIn = c => { c.save(); c.translate(OX, 0); c.scale(SL, SL); };
-  const CW = 2048, CH = Math.round(CW / SA), K = CW / 1600;
+  // its picture is no finer than the window can show: a quarter of the memory on ordinary laptops and phones
+  const CW = weak || innerWidth * ratioFor(innerWidth, innerHeight) < 2100 ? 1536 : 2048, CH = Math.round(CW / SA), K = CW / 1600;
   const scr = document.createElement('canvas'); scr.width = CW; scr.height = CH;
   const g = scr.getContext('2d');
   const screenTex = new THREE.CanvasTexture(scr);
@@ -95,6 +96,19 @@ function start() {
   const screen = new THREE.Mesh(screenGeo, new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
   screen.position.z = D / 2 + 0.25;
   tablet.add(screen);
+  // The written page appears from the top down. Both pictures are on the graphics card already and
+  // only the edge between them moves: nothing is redrawn or sent to the card while the pen writes.
+  const edgeAt = { value: 1 }, writtenMat = new THREE.MeshBasicMaterial({ toneMapped: false });
+  writtenMat.onBeforeCompile = sh => { sh.uniforms.edgeAt = edgeAt;
+    sh.fragmentShader = 'uniform float edgeAt;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'if (vMapUv.y < edgeAt) discard;\n#include <map_fragment>'); };
+  const written = new THREE.Mesh(screenGeo, writtenMat);
+  written.position.z = D / 2 + 0.3; written.renderOrder = 1; written.visible = false; tablet.add(written);
+  function reveal(p, en) {
+    if (!writtenMat.map) { if (!en) return; const c = document.createElement('canvas'); c.width = CW; c.height = CH; c.getContext('2d').drawImage(en, 0, 0, CW, CH);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = screenTex.anisotropy; t.onUpdate = () => { c.width = c.height = 1; t.onUpdate = null; };
+      writtenMat.map = t; writtenMat.needsUpdate = true; }
+    written.visible = p > .05 && p < .8 && !G.pdf;
+  }
   // (no extra glass layer over the screen: on dark pages its reflection showed as a light band,
   // and it fought the turning page for depth)
 
@@ -162,12 +176,12 @@ function start() {
   /* ---------- The stylus that writes the first page ---------- */
   const stylus = new THREE.Group();
   {
-    const metal = new THREE.MeshPhysicalMaterial({ color: 0x2a2e34, metalness: .85, roughness: .32, clearcoat: .6, envMap: envTex });
-    const tipM = new THREE.MeshPhysicalMaterial({ color: 0xe9ecef, roughness: .5, envMap: envTex, envMapIntensity: .4 });
+    const metal = new THREE.MeshStandardMaterial({ color: 0x2a2e34, metalness: .85, roughness: .32, envMap: envTex });
+    const tipM = new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: .5, envMap: envTex, envMapIntensity: .4 });
     const cone = new THREE.Mesh(new THREE.ConeGeometry(5.6, 30, 32), tipM);
     cone.rotation.x = Math.PI; cone.position.y = 15;               // the point sits at the group's origin
     const body = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.6, 230, 32), metal); body.position.y = 30 + 115;
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(5.75, 5.75, 10, 32), new THREE.MeshPhysicalMaterial({ color: 0x0088b0, metalness: .6, roughness: .3, envMap: envTex }));
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(5.75, 5.75, 10, 32), new THREE.MeshStandardMaterial({ color: 0x0088b0, metalness: .6, roughness: .3, envMap: envTex }));
     band.position.y = 210; band.name = 'band';
     const cap = new THREE.Mesh(new THREE.SphereGeometry(5.6, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), metal); cap.position.y = 260;
     stylus.add(cone, body, band, cap);
@@ -244,7 +258,8 @@ function start() {
       cover(g, st);
       // the written page shows from the top down as the stylus works its way along the lines
       const k = seg(w, .05, .8), top = (shots.write.page || 0) * DH, edge = top + (DH - top) * k;
-      if (en) { g.save(); g.beginPath(); g.rect(0, 0, 1600, edge); g.clip(); cover(g, en); g.restore(); }
+      edgeAt.value = 1 - edge / DH;
+      if (en && k >= 1) cover(g, en); // finished: part of the picture, under the visitor's own ink
       const rows = 9, r = k * rows;
       tip.down = k > 0 && k < 1; tip.x = 120 + 1360 * (r % 1); tip.y = edge;
       if (userO > 0) { g.save(); g.globalAlpha *= userO; g.drawImage(userC, 0, 0, 1600, DH); g.restore(); }
@@ -576,7 +591,7 @@ function start() {
     const lx = (shown.x / 1600 - .5) * SW, ly = (.5 - shown.y / DH) * SH;
     stylus.position.set(lx + (1 - inn) * 260 + out * 320, ly + (1 - inn) * 200 + out * 260, D / 2 + .6 + stylusLift + (1 - inn) * 320 + out * 380);
     // keep gliding only while it has somewhere to go (no endless redraws when scrolling stops)
-    if (Math.abs(tip.x - shown.x) > .5 || Math.abs(tip.y - shown.y) > .5 || Math.abs(liftTo - stylusLift) > .5) requestAnimationFrame(() => { dirty = ''; S.refresh(); });
+    if (Math.abs(tip.x - shown.x) > .5 || Math.abs(tip.y - shown.y) > .5 || Math.abs(liftTo - stylusLift) > .5) requestAnimationFrame(() => S.refresh());
   }
 
   /* ---------- Write on the tablet yourself (mouse or pen) ---------- */
@@ -610,7 +625,7 @@ function start() {
   /* ---------- When the screen's picture changes ---------- */
   // p ranges in which something on the screen moves; outside them the picture is fixed
   const ACTIVE_DRAWN = [[-.15, 2.52], [3.3, 3.45], [3.88, 4.28], [4.93, 5.86], [6.28, 6.52]];
-  const ACTIVE_SHOTS = [[-.15, .9], [1.93, 2.52], [3.3, 3.45], [3.88, 4.28], [4.93, 5.86], [6.28, 6.52]];
+  const ACTIVE_SHOTS = [[.8, .8001], [1.93, 2.52], [3.3, 3.45], [3.88, 4.28], [4.93, 5.86], [6.28, 6.52]];
   function screenKey(p, shots) {
     const R = shots.write && shots.write.start ? ACTIVE_SHOTS : ACTIVE_DRAWN;
     for (let i = 0; i < R.length; i++) {
@@ -637,7 +652,8 @@ function start() {
     if (times.length < 24) return;
     const avg = times.slice(4).sort((a, b) => a - b).slice(0, 16).reduce((a, b) => a + b, 0) / 16; // leaves out the odd hitch
     times = [];
-    if (avg < 24) return;
+    if (avg < 21) return;
+    if (avg > 48) { settled = true; return lite(); } // far too slow: don't make the visitor sit through the steps
     if (quality > .55) {
       // no quicker after a step down, and still watchable: the device itself holds the pace (low power mode)
       if (before && avg > before * .93 && avg < 40) { quality = 1; settled = true; size = ''; return; }
@@ -721,6 +737,11 @@ function start() {
         leaf.visible = pdfO > 0.001;
         leafFront.material.opacity = leafBack.material.opacity = pdfO;
         cast(turn, pdfO);
+      }
+      if (shots.write && shots.write.start) { // where the pen is, without redrawing the screen
+        const w = clamp(p), k = seg(w, .05, .8), top = (shots.write.page || 0) * DH, r = k * 9;
+        tip.down = k > 0 && k < 1; tip.x = 120 + 1360 * (r % 1); tip.y = top + (DH - top) * k; edgeAt.value = 1 - tip.y / DH;
+        reveal(p, img(shots.write.end));
       }
       placeStylus(p);
       renderer.render(scene, camera);

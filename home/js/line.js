@@ -187,7 +187,7 @@
     // two window-sized canvases redrawn while scrolling: keep their pixels in budget on big
     // high-density touch screens (the line is soft ink, 1.5× is plenty)
     const coarse = matchMedia('(pointer: coarse)').matches;
-    dpr = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2);
+    dpr = Math.min(devicePixelRatio || 1, 1.5, Math.max(1, Math.sqrt((coarse ? 1.3e6 : 2e6) / (vw * vh))));
     for (const c of [cvS, cvP]) { const w = Math.round(vw * dpr), h = Math.round(vh * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } c.style.height = vh + 'px'; }
   }
 
@@ -219,8 +219,10 @@
     for (const [c, off, clipTop] of [[cvS, V - after, -1e9], [cvP, V, stageBottom]]) {
       const x = c.getContext('2d');
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (c === cvP && after <= 0) { if (!pageClear) { x.clearRect(0, 0, vw, vh); pageClear = true; } continue; }
-      if (c === cvP) pageClear = false;
+      // each canvas covers the window: only the one in use is kept on screen
+      const idle = c === cvP ? after <= 0 : stageBottom <= 0;
+      if (idle !== (c.style.display === 'none')) c.style.display = idle ? 'none' : '';
+      if (idle) continue;
       x.clearRect(0, 0, vw, vh);
       x.save(); if (c === cvP) { x.beginPath(); x.rect(0, stageBottom, vw, vh - stageBottom); x.clip(); }
       x.strokeStyle = ink; x.lineCap = 'round'; x.lineJoin = 'round';
@@ -248,7 +250,7 @@
     }
   }
 
-  let raf = 0, targetNow = 0, pageClear = false;
+  let raf = 0, targetNow = 0;
   function tick() {
     raf = 0;
     if (!built) return;
