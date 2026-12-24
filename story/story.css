@@ -108,3 +108,9 @@ a{color:inherit;text-decoration:none}:focus-visible{outline:3px solid #0088B0;ou
 #rubber{position:absolute;z-index:3;right:clamp(14px,5vw,84px);top:calc(var(--top) + var(--tall)*.2 - 10px);width:52px;height:52px;display:grid;place-items:center;border:0;border-radius:16px;cursor:pointer;color:var(--ink);background:var(--card);box-shadow:0 1px 2px rgba(20,30,40,.1),0 8px 20px -8px rgba(20,30,40,.32);opacity:0;visibility:hidden;scale:.8;transition:opacity .3s,scale .3s,visibility .3s,background .2s,color .2s}.used #rubber{opacity:1;visibility:visible;scale:1}#rubber .mk{width:25px;height:25px}#rubber[aria-pressed=true]{background:var(--tint);color:var(--on);box-shadow:inset 0 0 0 1.5px var(--ac)}
 .rub{position:absolute;z-index:2;left:0;top:0;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .15s;background:color-mix(in srgb,var(--card) 55%,transparent);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 45%,transparent)}.rub.on{opacity:1}.rubbing #line{cursor:none}
 @media (max-height:520px){.used #sign{opacity:0}#rubber{top:calc(var(--top) + var(--tall)*.5 - 26px)}}#sign{transition:transform .8s cubic-bezier(.3,.7,.2,1),opacity .4s}
+
+/* the free whiteboard */
+.capt .free{display:block;width:fit-content;margin-top:16px;font-weight:600;font-size:17px;color:var(--deep);text-decoration:underline;text-underline-offset:4px;pointer-events:auto}.over .capt .free{margin:12px auto 0}.two{flex-wrap:wrap}
+@media (max-width:760px) and (orientation:portrait){.capt .free{display:none}.two{gap:10px 12px;padding:0 6px}.two .join.lg{margin-top:0;padding:15px 17px;font-size:16.5px}.two .join.lg:first-child{flex:0 0 100%;max-width:330px;margin-top:26px}}
+@media (max-height:520px){.capt .free{margin-top:8px;font-size:14.5px}}
+@media (max-width:1279px){.top .tryit{display:none}}
