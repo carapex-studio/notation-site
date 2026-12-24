@@ -82,6 +82,20 @@ const Shapes = (() => {
     if (even1.err < .085) { const { e, a } = even1; if (max(e.w, e.h) / min(e.w, e.h) < 1.14) e.w = e.h = (e.w + e.h) / 2; return { s: 'oval', x: e.m[0] - e.w / 2, y: e.m[1] - e.h / 2, w: e.w, h: e.h, a }; }
     if (D < 60 || whole > 14) return null; return { s: 'free', a: 0, soft: true, ...parts(even(Q, 28, true)) }; }
 
+  const crosses = (a, b, p, q) => { const o = (u, v, w) => (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]); return o(a, b, p) * o(a, b, q) < 0 && o(p, q, a) * o(p, q, b) < 0; };
+  // a scratch: there and back at least twice along one line, each way about as long, lying over one another; writing
+  // turns as often, but goes on along its line. ms: how long it took (a fast one may be looser). Its ways, each cut to its middle; or null
+  function scratch(P0, ms = 1e9) { const L = length(P0); if (P0.length < 6 || L < 40) return null; const P = even(P0, Math.min(400, Math.max(24, Math.round(L / 3)))), b = box(P); if (hypot(b[2] - b[0], b[3] - b[1]) < 10) return null; let c = 0, s = 0; for (let i = 2; i < P.length; i++) { const v = sub(P[i], P[i - 2]), a = 2 * atan2(v[1], v[0]); c += cos(a); s += sin(a); }
+    const one = hypot(c, s) / (P.length - 2), w = atan2(s, c) / 2, X = [cos(w), sin(w)], on = P.map(p => p[0] * X[0] + p[1] * X[1]), off1 = P.map(p => p[1] * X[0] - p[0] * X[1]), run = max(...on) - min(...on), back = max(3, .15 * run), fast = L / ms > .5; const T = [0]; let dir = 0, k = 0;
+    for (let i = 1; i < P.length; i++) { if (!dir) { if (abs(on[i] - on[0]) >= back) { dir = Math.sign(on[i] - on[0]); k = i; } } else if ((on[i] - on[k]) * dir > 0) k = i; else if ((on[k] - on[i]) * dir >= back) { T.push(k); dir = -dir; k = i; } } T.push(P.length - 1);
+    const way = T.slice(1).map((e, i) => ({ a: T[i], e, l: abs(on[e] - on[T[i]]) })), long = way.map(v => v.l).sort((a, b) => a - b)[Math.floor(way.length * .75)], big = way.filter(v => v.l >= .5 * long && v.l > 0); if (big.length < 4 || long < 8 || one < (fast ? .55 : .75)) return null;
+    const drift = big.map(v => abs(off1[v.e] - off1[v.a]) / v.l).sort((a, b) => a - b)[Math.floor(big.length / 2)]; if (drift > (fast ? .2 : .15)) return null;
+    // each turn moves on or stays; loops (l, e, circles) turn back at every other one
+    const go = off1[off1.length - 1] - off1[0]; let n = 0, against = 0; for (let i = 1; i < T.length - 1; i++) { const m = min(6, Math.floor((T[i + 1] - T[i - 1]) / 4)), v = off1[min(P.length - 1, T[i] + m)] - off1[max(0, T[i] - m)]; if (abs(go) > .2 * long && abs(v) > .05 * long) { n++; if (v * go < 0) against++; } } if (n > 3 && against / n > .25) return null;
+    // and they lie over the same stretch of it, not one after another
+    const lo = big.map(v => min(on[v.a], on[v.e])), hi = big.map(v => max(on[v.a], on[v.e])); if (run > 2.2 * long || max(...lo) > min(...hi) + .35 * long) return null;
+    return big.map(v => [mix(P[v.a], P[v.e], .2), mix(P[v.a], P[v.e], .8)]); }
+
   // P: px on screen. A closed one: { s, x, y, w, h, a, pts?, soft? }. An open one: { open, kind, pts, heads }
   function see(P0) { const P = [P0[0]]; for (const p of P0) if (far(p, P[P.length - 1]) > 2) P.push(p); const b = box(P), D = hypot(b[2] - b[0], b[3] - b[1]), L = length(P); if (P.length < 4 || D < 22) return null; const n = P.length, a = P[0], z = P[n - 1];
     const tip = (() => { // a shaft, then its head without lifting: there and back
@@ -94,6 +108,6 @@ const Shapes = (() => {
     const whole = W.reduce((s, v) => s + abs(v), 0) / 7; if (K.length && K.length < 7 && K.reduce((s, i) => s + abs(W[i]), 0) > (K.length > 1 ? .66 : .5) * whole) { const cut = [0, ...K, N - 1], F = cut.slice(1).map((j, k) => { const p = Q.slice(cut[k] + (k ? 2 : 0), j + 1 - (k < cut.length - 2 ? 2 : 0)); return p.length > 1 ? { ...fitLine(p), l: far(Q[cut[k]], Q[j]) } : null; }); if (F.every(f => f && f.off < .07 * f.l + 1.5)) return { open: true, kind: 'step', heads, pts: [a, ...K.map((i, k) => { const x = cross(F[k], F[k + 1]); return x && far(x, Q[i]) < .12 * D ? x : Q[i]; }), e] }; }
     const turned = W.reduce((s, v) => s + abs(v), 0) / 7; if (turned > 7.5) return null; const m = max(3, min(8, Math.round(turned / .55) + 2)); return { open: true, kind: 'curve', heads, pts: [a, ...even(Q, m).slice(1, -1), e] }; }
 
-  return { closedOne, KIND, OFFERED, smooth, flat, bez, within, off, route, along, share, away, bend, unbend, see, spin, add, sub, far, mix, unit, box, level, PI };
+  return { scratch, crosses, KIND, OFFERED, smooth, flat, bez, within, off, route, along, share, away, bend, unbend, see, spin, add, sub, far, mix, unit, box, level, PI };
 })();
 if (typeof module !== 'undefined') module.exports = Shapes;
