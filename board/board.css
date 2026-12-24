@@ -45,3 +45,4 @@
 @media (max-width:900px){.empty #zoom{opacity:0;visibility:hidden}}
 @media (max-width:600px){.start{flex-wrap:wrap;justify-content:center;gap:0}.wb #eg{height:38px}}
 @media (prefers-reduced-motion:reduce){#opts,#mini,#zoom,#say1,#back1{transition:none}}
+@media (max-width:600px){.wb .hues{top:calc(70px + env(safe-area-inset-top))}}
