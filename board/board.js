@@ -1,4 +1,4 @@
-// A free whiteboard for the website, made to work as the app's own does: cards, notes, shapes, words, pictures and ink on
+// A whiteboard for the website, made to work as the app's own does: cards, notes, shapes, words, pictures and ink on
 // a board without edges, and lines that stay joined to what they join. Our own code; the board stays in this browser.
 (() => {
   const S = Shapes, { far, add, sub, mix, spin } = S, $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h) e.innerHTML = h; return e; };
