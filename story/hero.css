@@ -188,6 +188,8 @@ background:radial-gradient(calc(620*var(--u)) calc(420*var(--u)) at 10% 2%,var(-
 }
 /* wide windows of any height: the scene sits in the middle, its paper goes on below */
 @container hero (min-aspect-ratio:1/1){.x-stage{top:calc((100cqh - 900*var(--u))*.42)}}
+/* the words start where the logo does, however wide the window; the picture takes some of the room that's left */
+@container hero (min-aspect-ratio:1/1){.x-stage{--side:calc(50cqw - 720*var(--u))}.x-dirG .x-copy{left:calc(clamp(16px,3.4vw,52px) - var(--side))}.x-dirG .x-app{left:min(calc(var(--side)*.5),calc(150*var(--u)));right:auto;width:100%}}
 /* low and wide (a phone on its side): the words first, the picture beside them */
 @container hero (max-height:520px) and (min-aspect-ratio:1/1){.x-dirG .x-copy{top:calc(118*var(--u))}.x-news,.x-facts{display:none}.x-dirG .x-copy h1{font-size:calc(132*var(--u))}.x-tag{font-size:max(17px,calc(31*var(--u)))}.x-btn{min-height:46px}}
 
@@ -215,3 +217,6 @@ background:radial-gradient(calc(620*var(--u)) calc(420*var(--u)) at 10% 2%,var(-
 @media (max-height:520px) and (min-aspect-ratio:1/1){.picks{display:none}}@media (prefers-reduced-motion:reduce){.capt.new{animation:none}}
 .caps:not(.over) .picks{right:calc(14px - 3.5vw);gap:6px;margin:0}.caps:not(.over) .picks button{font-size:clamp(13.5px,1.04vw,15.5px);padding:14px clamp(8.5px,.94vw,16px);white-space:nowrap}
 .tab.dim .screen{background:#232931!important}.tab.dim:before{color:#EEF2F7!important}
+.x-spark{fill:#fff!important;stroke:#0088B0!important;opacity:0}.x-b{transform-origin:50% 100%}
+@container hero (max-aspect-ratio:1/1){.x-dirG .x-copy{left:calc(clamp(16px,3.4vw,52px) - (50cqw - 410*var(--u)))}}
+@container hero (max-width:599px) and (max-aspect-ratio:1/1){.x-dirG .x-copy{padding-left:16px}}
