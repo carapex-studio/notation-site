@@ -220,3 +220,29 @@ background:radial-gradient(calc(620*var(--u)) calc(420*var(--u)) at 10% 2%,var(-
 .x-spark{fill:#fff!important;stroke:#0088B0!important;opacity:0}.x-b{transform-origin:50% 100%}
 @container hero (max-aspect-ratio:1/1){.x-dirG .x-copy{left:calc(clamp(16px,3.4vw,52px) - (50cqw - 410*var(--u)))}}
 @container hero (max-width:599px) and (max-aspect-ratio:1/1){.x-dirG .x-copy{padding-left:16px}}
+
+.x-long{font:inherit}
+/* ---- a phone: fewer things, each larger. The opening is a name, a line, a button and a page being written on ---- */
+@container hero (max-width:599px) and (max-aspect-ratio:1/1){
+.x-news,.x-long{display:none}
+.x-dirG .x-stage{padding-top:64px}
+.x-dirG .x-copy h1{font-size:calc(90*var(--u))}
+.x-tag{font-size:calc(23*var(--u));line-height:1.24}
+.x-dirG .x-say{margin-top:calc(8*var(--u))}
+.x-dirG .x-cta{margin:calc(18*var(--u)) 0 calc(12*var(--u));gap:10px}
+.x-main{flex:0 0 auto;padding:0 calc(26*var(--u))}
+.x-dirG .x-phone{left:calc(18*var(--u));top:calc(46*var(--u));width:calc(357*var(--u));height:calc(620*var(--u));padding:0;border-radius:calc(20*var(--u));background:#fff;box-shadow:0 18px 50px rgba(var(--sh),.2),0 0 0 1px rgba(var(--sh),.06)}
+.x-phone .x-screen{border-radius:inherit;background:#fff}.x-dirG .x-phone .x-title{display:none}
+.x-dirG .x-phone .x-note{--q:calc(.8925*var(--u));--qc:calc(.4685*var(--u));left:0;top:calc(4*var(--u));height:100%;box-shadow:none;border-radius:0}
+.x-dirG .x-phone .x-w2{display:inline-block}
+.x-dirG .x-front.x-only-p{top:max(calc(146*var(--u)),calc(100% - 322*var(--u)))}.x-front.x-only-p g,.x-front.x-only-p .x-road{display:none}
+.x-dirG .x-pen.x-only-p{top:calc(84*var(--u));left:calc(16*var(--u))}
+}
+@media (max-width:760px) and (orientation:portrait){
+.top:not(.open) .hue{display:none}.top .join{padding:11px 16px;border-radius:11px}
+.tab,.screen{border-radius:22px!important}.tab{background:var(--surface);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent),0 18px 44px -20px rgba(16,34,48,.4)}.tab:before,.tab:after{display:none}.stick .live{border-radius:22px}
+.over .picks,.bcap .chips{left:12px;right:12px;gap:0;padding:4px;border-radius:15px;background:color-mix(in srgb,var(--ink) 6%,transparent);flex-wrap:nowrap}
+.over .picks button,.bcap .chips button{flex:1 1 auto;height:42px;padding:0 4px;border:0;border-radius:11px;background:none;box-shadow:none;font-size:14.5px;color:var(--soft);white-space:nowrap}
+.over .picks button[aria-pressed=true],.bcap .chips button[aria-pressed=true]{background:var(--card);color:var(--deep);box-shadow:0 1px 3px rgba(20,30,40,.16)}
+.over .capt h2{font-size:clamp(23px,6.9vw,30px)}
+}
